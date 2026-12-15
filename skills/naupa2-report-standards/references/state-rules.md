@@ -30,21 +30,23 @@ The accepted lists are not bundled with this skill: they change during the
 year and belong to the system that generates the files. Export them to the CSV
 shape in `scripts/state_codes.example.csv` and pass `--state-codes`.
 
-**Relationship codes (decided 2026-12-15).** A state's relationship code is
-written to `PROP-RELATIONSHIP-CODE` and `PADD-RELATIONSHIP-CODE` exactly as the
-state publishes it. It is never mapped to a national code such as PA, IN or
-OT: a state that publishes its own codes expects to see them, and mapping
-discards information the state asked for. The application's state relationship
-table is the list to validate against.
+**Decided 2026-12-15, for relationship and property type codes alike.** A
+state's code is written to the file exactly as the state publishes it:
+`PROP-RELATIONSHIP-CODE`, `PADD-RELATIONSHIP-CODE` and `PROP-PROPERTY-TYPE`. It
+is never mapped to a national code first. A state that publishes its own codes
+expects to see them, and mapping discards information the state asked for. The
+application's state relationship table and state property code subset are the
+lists to validate against.
 
-That table is only as good as its last comparison with the states. A file can
-agree with the table and still be wrong if the table is. For every state whose
-relationship codes differ from the national 31, spot-check the table against
-the state's current holder manual and record the date.
+Those lists are only as good as their last comparison with the states. A file
+can agree with a list and still be wrong if the list is. For every state whose
+codes differ from the national tables, spot-check the list against the state's
+current holder manual and record the date.
 
-**Property type codes.** Still awaiting the team's confirmation (see section 11
-of `SKILL.md`): whether the same rule applies, and how codes marked "review
-pending" are treated.
+**Codes under review.** A code whose acceptance by a state is in doubt is
+`WARN`, not `ALLOW` and not `BLOCK`. The file is produced, and the code is
+reported on every run. `WARN` is temporary: someone owns checking the state's
+manual and moving the code to `ALLOW` or `BLOCK`.
 
 ## 2. SUMM-NBR-OF-RECORDS: count mode per state
 

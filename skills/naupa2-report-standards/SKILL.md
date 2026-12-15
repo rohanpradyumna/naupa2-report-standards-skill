@@ -319,13 +319,14 @@ checker covers the ones marked (c).
 |---|---|---|---|
 | 1 | Relationship codes per state | State codes are written to `PROP-RELATIONSHIP-CODE` and `PADD-RELATIONSHIP-CODE` exactly as the state publishes them, never mapped to a national code. The application's state relationship table is the list to validate against. That table should be spot-checked against the state's own holder manual for each state whose codes differ from the national 31 | 2026-12-15 |
 
+| 2 | Property codes per state | Same rule as point 1: property type codes are written as the state publishes them and validated against the application's state property code subset, which gets the same spot-check. A code marked "review pending" is `WARN`: the file is produced and the code is reported on every run until someone checks the state's manual and sets it to `ALLOW` or `BLOCK`. `WARN` is a temporary status with an owner, not a resting place | 2026-12-15 |
+
 ### Still open
 
 Awaiting the team's confirmation. Until then the skill behaves as shown.
 
 | # | Point | What the skill does now | Still to confirm |
 |---|---|---|---|
-| 2 | Property codes per state | Validates against the state's list when one is supplied; otherwise warns on non-national codes | Is the application's state property code subset the list to validate against? Do codes marked "review pending" stay `WARN`? |
 | 3 | Report type `T` | Accepts `T` as a test file (spec p.5); `--production` rejects it | Which state portals accept `T` files for testing |
 | 4 | Remitted on type `A` | Accepts zero or the formula value | Reconfirm that zero is what two-cycle states expect on the preliminary report |
 | 5 | Summary count | Count mode per state; DC, PR and VI unset; no TR6 for Texas | A rule for DC, PR and VI; the Texas rule has not been tried on a real file with tangible records |
