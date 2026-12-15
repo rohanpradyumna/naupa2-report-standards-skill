@@ -1,115 +1,337 @@
 ---
 name: naupa2-report-standards
-description: Reference and self-audit checklist for generating correct NAUPA II unclaimed-property holder report files (625-byte fixed-width electronic format) and the human-readable report/cover-sheet package that accompanies them. Use whenever building, editing, or reviewing code that produces NAUPA II output, holder report PDFs, or due-diligence filing packages — or when asked to judge/audit an existing NAUPA report generator against the real standard.
+description: Reference, checker script and self-audit checklist for NAUPA II unclaimed-property holder report files (625-byte fixed-width electronic format) and the cover-sheet package that accompanies them. Covers the field-by-field record layout, per-state rules (accepted codes, summary record count, aggregation limits, report types) and a one-command file checker. Use whenever building, editing, or reviewing code that produces NAUPA II output, holder report PDFs, or due-diligence filing packages, when validating a generated NAUPA II file, or when asked to judge an existing NAUPA report generator against the real standard.
 ---
 
 # NAUPA II Report Generation Standard
 
 Compiled from the official NAUPA (National Association of Unclaimed Property
-Administrators, unclaimed.org) specification and cross-referenced against
-live research (state treasury sites, reporting-software vendor docs, and
-the official 2019 and 2025 spec PDFs, which are word-for-word identical
-except two citation URLs). Sources are cited inline; treat every claim here
-as sourced, not assumed.
+Administrators, unclaimed.org) specification, state-published instructions and
+NAUPA's own state tables. Page numbers refer to the 11/20/2019 revision of the
+spec, which is bundled with this repository. Each section ends with its source
+and the date it was last verified; section 11 lists what is still unconfirmed.
 
-## 1. What NAUPA II actually is
+**Scope: NAUPA II only.** NAUPA III is a different format and is not covered.
 
-A **625-byte fixed-width record format** for reporting unclaimed property
-electronically. First byte of every record = `TR-CODE` (1 digit), remaining
-624 bytes hold that record type's fields.
+## Where things are
+
+| Need | Go to |
+|---|---|
+| Check a generated file | `scripts/naupa2_check.py` (section 9) |
+| Position, length, type and allowed values of any field | `references/record-layout.md` |
+| A state's count mode, aggregation limit, cover form, code rules | `references/state-rules.md` |
+| Machine-readable state rules | `scripts/state_rules.json` |
+| What is still awaiting confirmation | Section 11 |
+
+## 1. What NAUPA II is
+
+A **625-byte fixed-width record format**. The first byte of every record is
+`TR-CODE`; the other 624 bytes hold that record type's fields.
 
 | TR-CODE | Record | Purpose |
 |---|---|---|
-| 1 | HOLDER | One per report — the reporting company |
-| 2 | PROPERTY | One per property/owner |
-| 3 | PROPADD | Additional owner beyond the primary (shares `PROP-SEQUENCE-NUMBER`) |
+| 1 | HOLDER | One per report: the reporting company |
+| 2 | PROPERTY | One per property and primary owner |
+| 3 | PROPADD | An additional owner; carries the property's sequence number |
 | 4, 7, 8 | *(reserved)* | Not used |
-| 5 | SECURITIES | Optional detail attached to a PROPERTY record (CUSIP, delivery method) |
-| 6 | TANGIBLE | Optional detail attached to a PROPERTY record (safe-deposit box, etc.) |
-| 9 | SUMINFO | One per report, last record — totals for reconciliation |
+| 5 | SECURITIES | Optional detail after a PROPERTY record (delivery method, registration); at most one per property |
+| 6 | TANGIBLE | Optional detail after a PROPERTY record (safe-deposit contents); one or more per property |
+| 9 | SUMINFO | One per report, last record: totals for balancing |
 
-Rules that apply file-wide:
-- Numeric (`N`) fields: **right-justified, zero-filled**, decimal point *assumed*, never entered (`$253.73` → `0000025373`).
-- Character (`C`) fields: **left-justified, space-filled**.
-- Records separated by **CR/LF**.
-- File is plain ASCII, no embedded control characters.
-- A file may hold **multiple Holder Reports** (Option 1: one file per report; Option 2: multiple HOLDER→SUMINFO blocks concatenated) — this mechanism is for **multiple holder entities reporting to the same state**, never for combining multiple states into one file. (Confirmed directly in spec text.)
+File-wide rules:
 
-Source: official spec, https://unclaimed.org/wp-content/uploads/NAUPAStandardElectronicFileFormat-11.20.19.pdf (2019) — verified identical to the 2025 revision except two citation-URL updates (ISO country-code link, census.gov NAICS link).
+- Numeric (`N`) fields are **right-justified and zero-filled**, with the
+  decimal point assumed and never written (`$253.73` is `0000025373`). This
+  includes the share fields.
+- Character (`C`) fields are **left-justified and space-filled**.
+- Records are separated by **CR LF**. The file is plain ASCII with no control
+  characters.
+- Property sequence numbers start at `000001` and rise by 1. TR3, TR5 and TR6
+  records follow their property record and repeat its sequence number.
+- A file may hold several Holder Reports (HOLDER to SUMINFO blocks, one after
+  another). That is for several holder entities reporting to **one state**. It
+  is never a way to combine states.
 
-## 2. Field acceptable-values — the rule that's easy to get wrong
+`HOLDER-RPT-TYPE` (byte 19) has three values: `A` advertising report (nothing
+is remitted yet; two-cycle states), `R` remittance report, `T` test report.
+`T` is defined on p.5 even though the layout table on p.19 lists only "A or R".
+A test file is not a filing.
 
-Every name field (`HOLDER-NAME`, `PROP-OWNER-NAME-LAST/FIRST/MIDDLE/PREFIX/SUFFIX/TITLE`, `PADD-OWNER-NAME-*`) has the *exact same* acceptable-value annotation in the spec:
+Source: spec pp. 2-6, 19. Last verified 2026-12-15. The 2019 and 1/29/2025
+revisions were compared as text: they differ only in the country-code and NAICS
+reference links.
+
+## 2. Name fields: the rule that is easy to get wrong
+
+Every name field (`HOLDER-NAME`, `PROP-OWNER-NAME-LAST/FIRST/MIDDLE/PREFIX/SUFFIX/TITLE`,
+`PADD-OWNER-NAME-*`) has the same acceptable values:
 
 > **(V) = A-Z / 0-9 / Space / &**
 
-That's it. **No periods, no hyphens, no apostrophes, no commas.** Concretely:
+No periods, hyphens, apostrophes or commas, and no lower case.
 
-- **Punctuation is never allowed** — spec: *"Punctuation should never be used under any circumstances (periods, commas, apostrophes, etc.)"*
-- **"The" moves to the end**: `"The Smith Company"` → `"Smith Company The"` (verbatim rule, applies to HOLDER-NAME, PROP-OWNER-NAME-LAST, and PADD-OWNER-NAME-LAST identically).
-- **Don't abbreviate the first word**: "American" not "Amer.", "National" not "Natl.", "first" never "1st" — except when the number is part of a registered name/logo ("A1 Inc", "84 Lumber").
+- **Punctuation is never allowed.** Spec: "Punctuation should never be used
+  under any circumstances (periods, commas, apostrophes, etc.)"
+- **"The" moves to the end**: "The Smith Company" becomes "Smith Company The".
+  The same holds when "The" sits behind a leading prefix such as `DBA`.
+- **Do not abbreviate the first word**: "American" not "Amer", "National" not
+  "Natl", "first" never "1st", unless the number is part of a registered name
+  ("A1 Inc", "84 Lumber").
 - **Space out initials**: "J J Reynolds", not "JJ Reynolds".
-- **Aggregate records**: owner name literally `"AGGREGATE"`; unknown owners literally `"UNKNOWN"`.
+- **Individuals are split** across LAST, FIRST and MIDDLE. A whole name packed
+  into LAST, or a one-word name with no first name, is either a business
+  (`PROP-NAME-ID` = `C`) or a data problem.
+- **Aggregate records** carry the owner name `AGGREGATE`; unknown owners carry
+  `UNKNOWN`.
 
-A generic sanitizer that strips *most* punctuation but leaves periods/hyphens/dashes through is **non-compliant** — the allowed set is exactly `A-Z0-9 &`, nothing else.
+A sanitizer that strips most punctuation but lets periods, hyphens or dashes
+through is non-compliant. The allowed set is exactly `A-Z0-9 &`.
 
-## 3. Filing convention: one file per state, always
+Source: spec pp. 5, 7, 10 and the (V) column on pp. 19-22. Last verified
+2026-12-15.
 
-Confirmed by direct research, not assumption:
+## 3. Other field formats
 
-- The multi-holder-report mechanism in §1 is scoped to **one destination state**; it has never been a mechanism for spanning states.
-- **Reciprocity agreements** exist (a holder files to its domicile state, which forwards property to ~20 partner states in some cases) but are optional, state-specific, and declining in use — not a substitute for per-state filing as the default assumption.
-- **SURCH** (States' Unclaimed Retirement Clearing House, NAST/NAUPA-backed) is a genuine one-filing-for-many-states clearinghouse, but scoped **only** to retirement-plan uncashed distribution checks ≤$1,000 — not general holder reporting (payroll, AP, dormant accounts, gift cards, etc.).
-- **A general-corporation NAUPA file must never mix properties from multiple states.** If your data spans states, group by effective state and emit one file (and one cover sheet / PDF) per state.
+| Field kind | Rule | Common failure |
+|---|---|---|
+| Dates (CCYY, MM, DD) | A real calendar date, or all eight bytes blank. Never `00000000`. `PROP-ST-TRANS-DATE` is required; use `01` for an unknown month or day | Zero-filled empty dates; 30 February |
+| ZIP (9 bytes) | 5 digits + 4 spaces, or 9 digits. No hyphen. Never pad a 5-digit ZIP with zeros | `44601-493`: hyphen kept and the last digit cut off |
+| State | US postal abbreviation; blank when the address is outside the US | Province codes with a blank country |
+| Country | 3-letter ISO 3166-1 code (`USA`, `CAN`) | 2-letter codes |
+| Owner tax ID (9 bytes) | 9 digits with no hyphens, or blank when unknown | Zero-filled or placeholder SSNs |
+| Amounts | 10 digits on the property record and 12 on the summary, 2 decimals assumed, never negative | Space fill |
+| Shares | 12 digits on the property record and 14 on the summary, 4 decimals assumed | Space fill; 2 decimals instead of 4 |
+| Interest rate | 7 digits, 4 decimals assumed (`5.00%` is `0050000`); required when the flag is `Y` | |
+| Address, city | Blank when unknown. Never the word `UNKNOWN` | `ADDRESS UNKNOWN` |
+| Telephone extension | Space fill, never zero fill | |
 
-State submission is increasingly portal-based, not mail-in media: NY (secure upload / manual web app, mag tape and email explicitly rejected as of Aug 2025), OH (unclaimedfunds.ohio.gov, paperless), TX (claimittexas.gov), DE (unclaimedproperty.delaware.gov), KY (dedicated portal), CA (GoReport.sco.ca.gov). Each state runs its own portal — there is no shared multi-state upload platform for general reporting.
+Money on every property record: **advertised = reported - deduction** and, on
+`R` and `T` reports, **remitted = advertised + addition - deletion**. A
+deduction, addition or deletion type code is required whenever its amount (or
+its share count) is above zero. The summary record repeats the six amount
+totals and four share totals, and each must equal the sum of the property
+records.
 
-Sources: unclaimed.org spec (multi-holder-report text); Wisconsin DOR Pub. 82 (reciprocity); nast.org/urrp (SURCH); NY OSC, Ohio DOR, TX Comptroller, DE UP portal, KY Treasury (per-state portal pages).
+All positions, lengths and mandatory flags are in `references/record-layout.md`,
+with a list of the places where the spec's own tables are misprinted.
 
-## 4. Aggregate reporting — thresholds vary by state, this is not a fixed rule
+Source: spec pp. 5-14, 19-24. Last verified 2026-12-15.
 
-"Collapsing" small properties into one `AGGREGATE` PROPERTY record (owner name `"AGGREGATE"`, `PROP-OWNER-TYPE-CODE = "AP"`) is real and spec-supported, but it is **gated by a per-state dollar threshold**, not a blanket choice:
+## 4. Filing convention: one file per state
 
-- **$50 is the modal threshold** (AL, AZ, CT, DE, GA, HI, IN, IA, MI, MO, MT, NJ, NM, OH, PA, RI, SC, UT, WI, WY).
-- **$100**: AK, KS, MD, MA, MN, MS, VA.
-- **Lower/stricter**: IL $5, FL <$10, LA $10, CO/VT/ND/TX/CA $25.
-- **Nevada disallows aggregation entirely** — full owner detail required regardless of amount.
-- **Oregon** requires state authorization before aggregating at all; **Idaho** has no aggregation provision.
+- The several-reports-in-one-file mechanism is scoped to **one destination
+  state**.
+- **Reciprocity** exists but is narrow and state-specific. Wisconsin, for
+  example, has agreements with most states for incidental amounts but requires
+  California property to go to California. It is not a substitute for filing
+  per state.
+- **SURCH** (States' Unclaimed Retirement Clearing House) is a real
+  one-filing-for-many-states clearinghouse, but only for uncashed
+  retirement-plan distribution checks of $1,000 or less.
+- **A general holder file never mixes states.** Group properties by effective
+  state and write one file and one cover sheet per state.
 
-A generator that aggregates "everything matching state+property-code" without checking the destination state's threshold (or without checking that the state allows it at all) will produce a non-compliant file for states like Nevada. This must be surfaced clearly if the actual thresholds aren't modeled per state.
+Submission is through each state's own portal: New York (NAUPA file upload or
+manual online entry; NAUPA II is the only file format accepted as of 2025),
+Ohio (fully electronic; paper and fax are not accepted), Texas ("Reports are
+filed online"), Kentucky ("All reports must be filed using this portal"),
+Delaware and California. There is no shared multi-state upload.
 
-Source: https://unclaimed.org/property-type-aggregate-amount/, NJ Treasury FAQ, cross-checked against Indiana/Illinois/Florida state guidance.
+Source: spec p.4; Wisconsin DOR Pub. 82; nast.org/urrp; state portal pages in
+`reference/REFERENCES.md`. Last verified 2026-12-15, except Delaware (page could
+not be read), California and SURCH (not re-read).
 
-## 5. Code tables (confirmed current as of this research)
+## 5. State rules on top of the national format
 
-- **Relationship codes**: AD, AG, AF, AN, BF, CP, CN, CF, DF, ES, EX, FB, GR, HE, IN, JT, JS, TC, JE, OR, OT, PD, PA, PO, RE, SO, TE, UG, UT, UN, UF (effective 09/26/2013, unchanged).
-- **Ownership codes**: `AP` = Aggregate Property, `OT` = all owners except aggregate/unknown, `UN` = Unknown Owner.
-- **Deduction/Withholding**: DW, IW, MC, SW, TW, ZZ. **Addition**: DR, DV, IN, ME, SP, ZZ. **Paid/Deletion**: ER, RO, RS, ZZ.
+The spec says of its own tables: "Individual States may require different
+codes" (p.14). Four things differ by state. Details and the full tables are in
+`references/state-rules.md`.
+
+**Codes.** Validate every property type and relationship code against the
+*destination state's* accepted list (`ALLOW`, `WARN`, `BLOCK`), not only the
+national tables. A state code that is not in the national tables is not an
+error; a code the state does not accept is. Without a state list, a
+non-national code is "unverified", never silently passed.
+
+**Summary record count.** `SUMM-NBR-OF-RECORDS` counts every record for 48
+states (basis: published by Hawaii, Kansas, Maryland and North Carolina,
+inferred from the national note for the rest) and only TR1 + TR2 + TR3 + TR9
+for **California and Florida**. **Texas** counts all records and does not read
+TR6, so no TR6 records are written for Texas. DC, Puerto Rico and the U.S.
+Virgin Islands have no rule on record: do not guess one.
+
+**Report type.** On a type `A` report nothing is remitted, so remitted amounts
+may be zero. `T` marks a test file.
+
+**Aggregation.** Each state sets its own per-item limit, from $3 (West
+Virginia) to $100. Idaho, Nebraska and Nevada have no aggregation; Oregon
+needs authorization; New York and North Carolina exclude securities; Puerto
+Rico and the U.S. Virgin Islands publish nothing. The limit applies to each
+item folded in, so the description's item count (`15-AC01, 10-AC02`) is what
+makes an aggregate record checkable. The aggregate record comes first within
+its property type and normally uses the family's `xx99` code.
+
+Source: see `references/state-rules.md`. Last verified 2026-12-15.
+
+## 6. National code tables
+
+- **Relationship codes (31)**: AD, AG, AF, AN, BF, CP, CN, CF, DF, ES, EX, FB,
+  GR, HE, IN, JT, JS, TC, JE, OR, OT, PD, PA, PO, RE, SO, TE, UG, UT, UN, UF
+  (effective 09/26/2013).
+- **Owner type codes**: `AP` aggregate property, `OT` all owners except
+  aggregate or unknown, `UN` unknown owner.
+- **Deduction**: DW, IW, MC, SW, TW, ZZ. **Addition**: DR, DV, IN, ME, SP, ZZ.
+  **Deletion**: ER, RO, RS, ZZ.
 - **Security delivery**: ACCOUNT, DTC, PHYSICAL, UNT.
-- **Property type codes**: ~330 codes (AC/CK/MS/SC/IN/IR/MI/CT/HS/CS/SD/TR/UT families, ZZZZ = unidentified) — unchanged in NAUPA II as of this research.
+- **Property type codes (123)**: AC01-08, CK01-16, CS01-04, CT01-05, HS01-03,
+  IN01-08, IR01-10, MI01-09, MS01-18, SC01-20, SD01-03, TR01-05, UT01-04, the
+  nine aggregate codes AC99 CK99 CT99 IN99 MI99 MS99 SC99 TR99 UT99, and ZZZZ.
 
-**Forward note (NAUPA III, not yet required)**: draft NAUPA III material (v1.1 Aug 2025 → v1.4 May 2026) is being partly backported into NAUPA II already in some states: `VC01/VC02/VC03` (virtual currency — native units / liquidated / cash balance at exchange), `MS012` (sports betting), `CS01-07` (expanded college savings), `DC01-12` (SURCH/retirement distributions). **Not universally accepted** — a Tennessee chart updated June 2026 still shows the classic code set with no VC codes. Don't assume these codes are safe to emit without confirming the destination state accepts them.
+These are the national defaults only. Section 5 governs what a given state
+accepts.
 
-## 6. Common real-world rejection reasons
+**NAUPA III codes leaking into NAUPA II.** Some states already accept codes
+from NAUPA III drafts in NAUPA II files, such as `VC01`/`VC02` (virtual
+currency). Others do not: Tennessee's chart (updated June 2026) adds CS, HS
+and IR codes plus SD80 and SD81 to the classic set but has no virtual-currency
+codes. Never emit such a code without confirming the destination state
+accepts it.
 
-- Missing mandatory (`M`) fields — files are rejected/returned whole, not partially accepted.
-- State-specific rules layered on top of the shared format (e.g., some states require SSN on payroll-type properties where the national spec only marks it "required if known").
-- Numeric fields not zero-filled/right-justified, character fields not space-filled/left-justified.
-- Wrong property-type or relationship codes.
-- Missed due-diligence-letter timing relative to the report due date.
+Source: spec appendix, pp. 14-18. Last verified 2026-12-15.
 
-Source: UPPO ("Identify and eliminate common reporting errors"), Eisen "How to Create a NAUPA File", Florida Treasure Hunt spec notes.
+## 7. Cover sheet
 
-## 7. Self-audit checklist
+NAUPA publishes no cover sheet template. The package that goes with a file
+shows holder name, FEIN, contact, report year and type, property count, total
+amount, total shares, the negative-report indicator and a certification with
+signature.
 
-When reviewing or building a NAUPA II generator, check each of these explicitly:
+- Every count and total on the cover sheet **equals the summary record**,
+  including properties coded `ZZZZ`.
+- Some states require their own form. Oklahoma requires the notarized Form
+  496-UP with every report. New York generates its Verification and Checklist
+  (AC2709) on upload, so none is mailed. Pennsylvania asks for its Holder
+  Report Cover Sheet or form AP-1 with a check payment. California's UFS-1 and
+  Florida's DFS-UP-111 are unverified. See `references/state-rules.md`,
+  section 5.
 
-- [ ] **One file/report per effective state** — never combined across states.
-- [ ] Name fields restricted to exactly `A-Z 0-9 space &` — no periods, hyphens, apostrophes, commas.
-- [ ] `"The X"` companies re-ordered to `"X The"`.
-- [ ] Aggregate (`AP`) records only used where the destination state actually permits aggregation, and (if modeled) only below that state's specific dollar threshold — otherwise flag it as unverified rather than silently aggregating.
-- [ ] Numeric fields zero-filled + right-justified; character fields space-filled + left-justified; every field padded to its exact spec width (verify byte length after building each record).
-- [ ] `TR-CODE` values match the table in §1; SUMINFO's 6 dollar fields (Reported/Deduction/Advertised/Addition/Deletion/Remitted) reconcile (`Advertised = Reported − Deduction`; `Remitted = Advertised + Addition − Deletion`).
-- [ ] Mandatory (`M`) fields are never blank/zero unless the spec's own conditional logic says so (e.g., deduction-type is only required *if* deduction amount > 0).
-- [ ] Any code emitted (property type, relationship, ownership, deduction/addition/deletion) is drawn from the current official table, and anything NAUPA-III-only (VC/MS012/CS0x/DC0x) is flagged, not assumed accepted.
-- [ ] A human-readable cover sheet/report accompanying the file includes: holder name, FEIN, contact, report year/type, property count, total amount, negative-report indicator, and a certification/signature block — these are state-required even though NAUPA itself doesn't publish one canonical cover-sheet template (each state has its own, e.g. FL DFS-UP-111, CA UFS-1).
+Source: state forms listed in `reference/REFERENCES.md`. Last verified
+2026-12-15.
+
+## 8. Common rejection reasons
+
+- A missing mandatory (`M`) field: files are returned whole, not partly
+  accepted.
+- Numeric fields not zero-filled, character fields not left-justified.
+- A summary count or total that does not balance under the state's rule.
+- Property type or relationship codes the state does not accept.
+- ZIP+4 written with a hyphen or cut short; zero-filled dates.
+- State rules beyond the shared format, such as a required verification form.
+- Due-diligence letters sent outside the window before the report due date.
+
+Source: UPPO "Identify and eliminate common reporting errors" (title confirmed,
+content not readable), Eisen "How to Create a NAUPA File", and the checks in
+section 9. Last verified 2026-12-15.
+
+## 9. The checker
+
+```bash
+python3 scripts/naupa2_check.py FILE [FILE ...]
+```
+
+Python 3.8+, standard library only. Exit status 0 means no errors, 1 means at
+least one error, 2 means it could not run. It never prints owner names, tax IDs
+or dates of birth.
+
+| Option | Use |
+|---|---|
+| `--state XX` | Destination state. Default: the two-letter state in the file name |
+| `--state-codes codes.csv` | Accepted codes per state (`state,code_type,code,status[,note]`); format in `scripts/state_codes.example.csv` |
+| `--production` | Fail on report type `T` |
+| `--require-tin MS01,AC01` | Named owners with these property types must carry a tax ID |
+| `--cover-properties N --cover-reported D --cover-remitted D` | Compare the cover sheet's figures with the summary record |
+| `--strict` | Exit 1 on warnings too |
+| `--json` | Machine-readable output |
+| `--layout-md` | Print the record layout tables |
+
+What it checks: ASCII and control characters; 625-byte records and CR LF;
+record order and sequence numbers; every field's type, justification, fill and
+mandatory flag; name, address, date, ZIP, state, country and tax ID formats;
+report type; "The" placement and name shape; amount and share arithmetic;
+adjustment codes; interest flag; property type, relationship, owner type and
+delivery codes (against the state list when given); aggregate records against
+the spec and the state's limit; record types the state does not read; summary
+totals; the summary count under the state's mode; the negative-report flag;
+cover sheet figures. It also prints the figures the cover sheet must show.
+
+Each check reports `PASS`, `WARN`, `FAIL` or `SKIP`. A `WARN` means "a person
+should look", for instance a code that could not be verified because no state
+list was given, or an aggregate record with a blank description.
+
+Run `python3 -m unittest test_naupa2_check` in `scripts/` after changing the
+script or `state_rules.json`.
+
+## 10. Self-audit checklist
+
+When building or reviewing a NAUPA II generator, check each of these. The
+checker covers the ones marked (c).
+
+- [ ] **One file and one cover sheet per effective state.**
+- [ ] (c) Every record is 625 bytes, ends with CR LF, and is plain ASCII.
+- [ ] (c) One HOLDER first and one SUMINFO last per report; TR3, TR5 and TR6
+      follow their property; sequence numbers are unique and in order.
+- [ ] (c) Name fields hold only `A-Z 0-9 space &`; "The X" is written "X The".
+- [ ] (c) Numeric fields are zero-filled and right-justified, including share
+      fields; character fields are space-filled and left-justified; every field
+      is at its exact width.
+- [ ] (c) Dates are valid or blank, never zeros; ZIP, state, country and tax ID
+      follow section 3.
+- [ ] (c) Mandatory fields are populated unless the spec's own condition says
+      otherwise (a deduction type only when the deduction amount is above zero).
+- [ ] (c) Advertised = reported - deduction on every record; remitted =
+      advertised + addition - deletion on `R` reports; zero is allowed on `A`.
+- [ ] (c) `HOLDER-RPT-TYPE` is `A` or `R` on anything filed; `T` only on test
+      files.
+- [ ] (c) Every property type and relationship code is on the **destination
+      state's** accepted list; `WARN` codes are reported; NAUPA III codes are
+      flagged, not assumed accepted.
+- [ ] (c) `SUMM-NBR-OF-RECORDS` follows the state's count mode; summary amounts
+      and shares equal the property records.
+- [ ] (c) No TR6 records in a Texas file.
+- [ ] (c) Aggregate (`AP`) records only where the state allows aggregation and
+      within its per-item limit; first within their property type; description
+      lists the combined counts.
+- [ ] The count mode's basis (Explicit or Inferred) is stored and shown; DC,
+      Puerto Rico and the U.S. Virgin Islands are blocked until they have one.
+- [ ] The cover sheet's counts and totals equal the summary record, including
+      `ZZZZ` properties, and the state's own form is used where one is
+      required.
+- [ ] Due-diligence letters went out inside the state's window.
+
+## 11. Open points and verification status
+
+Awaiting the team's confirmation. Until then the skill behaves as shown.
+
+| # | Point | What the skill does now | Still to confirm |
+|---|---|---|---|
+| 1 | Relationship codes per state | Validates against the state's list when one is supplied; otherwise warns on non-national codes | Are state codes written as published, or mapped to a national code? Is the application's state relationship table the list to validate against? |
+| 2 | Property codes per state | Same as point 1 | Is the application's state property code subset the list to validate against? Do codes marked "review pending" stay `WARN`? |
+| 3 | Report type `T` | Accepts `T` as a test file (spec p.5); `--production` rejects it | Which state portals accept `T` files for testing |
+| 4 | Remitted on type `A` | Accepts zero or the formula value | Reconfirm that zero is what two-cycle states expect on the preliminary report |
+| 5 | Summary count | Count mode per state; DC, PR and VI unset; no TR6 for Texas | A rule for DC, PR and VI; the Texas rule has not been tried on a real file with tangible records |
+| 6 | Aggregation | Flags `AP` records by state rule and per-item limit | Should the generator block these, or only flag them? Confirm limits with Oklahoma, Puerto Rico and the U.S. Virgin Islands |
+
+| Section | Last verified | Checked against | Product build or BRD |
+|---|---|---|---|
+| 1-3, 6 and `references/record-layout.md` | 2026-12-15 | 2019 spec, read in full; 2025 revision compared as text | not recorded |
+| 4 | 2026-12-15 | Wisconsin Pub. 82 and the NY, OH, TX and KY pages read; DE, CA and SURCH not | not recorded |
+| 5: codes | 2026-12-15 | Spec p.14; no state lists bundled | not recorded |
+| 5: summary count | 2026-12-15 | 50-state review of 2026-09-29; state documents not re-read | not recorded |
+| 5: aggregation | 2026-12-15 | NAUPA aggregate amount page, read in full | not recorded |
+| 7 | 2026-12-15 | State forms: 2 verified, 1 partly, 2 unverified | not recorded |
+| 8 | 2026-12-15 | 1 of 2 articles readable | not recorded |
+
+Fill in the last column with the build or requirements document each section
+was checked against, and update the date whenever a section is re-verified.
+`reference/REFERENCES.md` lists every source with its URL and whether it was
+read.
