@@ -30,9 +30,21 @@ The accepted lists are not bundled with this skill: they change during the
 year and belong to the system that generates the files. Export them to the CSV
 shape in `scripts/state_codes.example.csv` and pass `--state-codes`.
 
-Awaiting the team's confirmation (see "Open points" in `SKILL.md`): whether a
-state code is written to `PROP-RELATIONSHIP-CODE` and `PROP-PROPERTY-TYPE`
-exactly as the state publishes it, or mapped to a national code first.
+**Relationship codes (decided 2026-12-15).** A state's relationship code is
+written to `PROP-RELATIONSHIP-CODE` and `PADD-RELATIONSHIP-CODE` exactly as the
+state publishes it. It is never mapped to a national code such as PA, IN or
+OT: a state that publishes its own codes expects to see them, and mapping
+discards information the state asked for. The application's state relationship
+table is the list to validate against.
+
+That table is only as good as its last comparison with the states. A file can
+agree with the table and still be wrong if the table is. For every state whose
+relationship codes differ from the national 31, spot-check the table against
+the state's current holder manual and record the date.
+
+**Property type codes.** Still awaiting the team's confirmation (see section 11
+of `SKILL.md`): whether the same rule applies, and how codes marked "review
+pending" are treated.
 
 ## 2. SUMM-NBR-OF-RECORDS: count mode per state
 
