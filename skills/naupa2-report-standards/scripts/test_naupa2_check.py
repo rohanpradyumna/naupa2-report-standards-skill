@@ -265,10 +265,10 @@ class ReportTypeTests(unittest.TestCase):
         self.assertEqual(run(data, production=True).status()["HOLDER-RPT-TYPE"], "FAIL")
         self.assertEqual(run(make([holder(HOLDER_RPT_TYPE="X"), prop(1)])).status()["HOLDER-RPT-TYPE"], "FAIL")
 
-    def test_remitted_may_be_zero_on_type_a_only(self):
+    def test_remitted_is_zero_on_type_a_and_the_formula_elsewhere(self):
         zero = prop(1, PROP_AMOUNT_REMITTED=0)
         self.assertEqual(run(make([holder(HOLDER_RPT_TYPE="A"), zero])).status()["PROP-MATH"], "PASS")
-        self.assertEqual(run(make([holder(HOLDER_RPT_TYPE="A"), prop(1)])).status()["PROP-MATH"], "PASS")
+        self.assertEqual(run(make([holder(HOLDER_RPT_TYPE="A"), prop(1)])).status()["PROP-MATH"], "WARN")
         self.assertEqual(run(make([holder(HOLDER_RPT_TYPE="A"), prop(1, PROP_AMOUNT_REMITTED=5)])).status()["PROP-MATH"], "FAIL")
         self.assertEqual(run(make([holder(HOLDER_RPT_TYPE="R"), zero])).status()["PROP-MATH"], "FAIL")
 

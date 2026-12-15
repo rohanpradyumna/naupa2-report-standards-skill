@@ -752,7 +752,14 @@ class Checker(object):
                      % (money(adv), money(rep), money(ded)))
         expected = max(adv + add - dele, 0)
         if rtype == "A":
-            if rem not in (0, expected):
+            # Nothing is remitted on an advertising report, so the rule is zero. The spec's
+            # formula has no stated exception, so the formula value is reported, not failed.
+            if rem == 0:
+                pass
+            elif rem == expected:
+                self.warn("PROP-MATH", rec, "PROP-AMOUNT-REMITTED",
+                          "remitted %s on a type A report; nothing is remitted yet, so this should be zero" % money(rem))
+            else:
                 self.err("PROP-MATH", rec, "PROP-AMOUNT-REMITTED",
                          "remitted %s on a type A report is neither 0 nor advertised + addition - deletion (%s)"
                          % (money(rem), money(expected)))

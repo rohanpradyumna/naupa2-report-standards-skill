@@ -106,11 +106,13 @@ Source: a 50-state review of state-published NAUPA II instructions dated
   state as portals are tried. A portal refusing a `T` file says nothing about
   the file's contents.
 - On a type `A` report nothing is remitted, so `PROP-AMOUNT-REMITTED` and
-  `SUMM-AMOUNT-REMITTED` may be zero on every record. The spec's formula
-  (remitted = advertised + addition - deletion, p.9) has no stated exception,
-  so a type `A` file that carries the formula value is also accepted. A file
-  that carries anything else fails. Advertised = reported - deduction applies
-  to every report type.
+  `SUMM-AMOUNT-REMITTED` are zero on every record (decided 2026-12-15). A
+  California type `A` file produced by a commercial reporting product carries
+  zero too. The spec's formula (remitted = advertised + addition - deletion,
+  p.9) has no stated exception, so the checker warns, rather than fails, when
+  a type `A` record carries the formula value, and fails any other value. Not
+  yet confirmed for Puerto Rico. Advertised = reported - deduction applies to
+  every report type.
 - On type `R` and `T` reports the remitted formula is enforced.
 
 ## 4. Aggregate reporting

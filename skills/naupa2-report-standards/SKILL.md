@@ -109,7 +109,8 @@ Source: spec pp. 5, 7, 10 and the (V) column on pp. 19-22. Last verified
 | Telephone extension | Space fill, never zero fill | |
 
 Money on every property record: **advertised = reported - deduction** and, on
-`R` and `T` reports, **remitted = advertised + addition - deletion**. A
+`R` and `T` reports, **remitted = advertised + addition - deletion**. On a
+type `A` report **remitted is zero**, on every property and in the summary. A
 deduction, addition or deletion type code is required whenever its amount (or
 its share count) is above zero. The summary record repeats the six amount
 totals and four share totals, and each must equal the sum of the property
@@ -164,7 +165,7 @@ TR6, so no TR6 records are written for Texas. DC, Puerto Rico and the U.S.
 Virgin Islands have no rule on record: do not guess one.
 
 **Report type.** On a type `A` report nothing is remitted, so remitted amounts
-may be zero. `T` marks a test file.
+are zero. `T` marks a test file.
 
 **Aggregation.** Each state sets its own per-item limit, from $3 (West
 Virginia) to $100. Idaho, Nebraska and Nevada have no aggregation; Oregon
@@ -292,7 +293,7 @@ checker covers the ones marked (c).
 - [ ] (c) Mandatory fields are populated unless the spec's own condition says
       otherwise (a deduction type only when the deduction amount is above zero).
 - [ ] (c) Advertised = reported - deduction on every record; remitted =
-      advertised + addition - deletion on `R` reports; zero is allowed on `A`.
+      advertised + addition - deletion on `R` reports; remitted is zero on `A`.
 - [ ] (c) `HOLDER-RPT-TYPE` is `A` or `R` on anything filed; `T` only on test
       files.
 - [ ] (c) Every property type and relationship code is on the **destination
@@ -323,13 +324,14 @@ checker covers the ones marked (c).
 
 | 3 | Report type `T` | Test files carry `T`. Anything filed is `A` or `R`, and the release check runs the checker with `--production`, which fails a `T` file. A test file is never marked `R`: it would be indistinguishable from a real filing. No published list says which state portals accept `T` uploads, so record that per state as portals are tried; a portal refusing a `T` file says nothing about the file's contents | 2026-12-15 |
 
+| 4 | Remitted on type `A` | Remitted is zero on a type `A` report, on every property record and in the summary (spec p.4: nothing is remitted yet). A California type `A` file produced by a commercial reporting product carries zero as well. Because the formula on p.9 has no stated exception, the checker warns rather than fails when a type `A` record carries advertised + addition - deletion, and fails any other value. Not yet confirmed for Puerto Rico | 2026-12-15 |
+
 ### Still open
 
 Awaiting the team's confirmation. Until then the skill behaves as shown.
 
 | # | Point | What the skill does now | Still to confirm |
 |---|---|---|---|
-| 4 | Remitted on type `A` | Accepts zero or the formula value | Reconfirm that zero is what two-cycle states expect on the preliminary report |
 | 5 | Summary count | Count mode per state; DC, PR and VI unset; no TR6 for Texas | A rule for DC, PR and VI; the Texas rule has not been tried on a real file with tangible records |
 | 6 | Aggregation | Flags `AP` records by state rule and per-item limit | Should the generator block these, or only flag them? Confirm limits with Oklahoma, Puerto Rico and the U.S. Virgin Islands |
 
