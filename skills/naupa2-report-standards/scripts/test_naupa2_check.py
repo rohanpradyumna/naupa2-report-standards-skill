@@ -141,8 +141,12 @@ class LayoutTests(unittest.TestCase):
     def test_rules_cover_53_jurisdictions(self):
         self.assertEqual(len(RULES), 53)
         self.assertEqual(sorted(s for s, r in RULES.items() if r["count_mode"] == "CORE_RECORDS_ONLY"), ["CA", "FL"])
-        self.assertEqual(sorted(s for s, r in RULES.items() if r["count_mode"] == "UNSET"), ["DC", "PR", "VI"])
+        self.assertEqual([s for s, r in RULES.items() if r["count_mode"] == "UNSET"], [])
+        for state in ("DC", "PR", "VI"):
+            self.assertEqual((RULES[state]["count_mode"], RULES[state]["count_basis"]), ("ALL_PHYSICAL_RECORDS", "Inferred"))
         self.assertEqual(RULES["TX"]["suppressed_record_types"], ["6"])
+        self.assertEqual(sorted(s for s, r in RULES.items() if r["count_basis"] == "Explicit"), ["CA", "FL", "NC", "TX"])
+        self.assertEqual(len([s for s, r in RULES.items() if r["count_basis"] == "Inferred"]), 49)
         for state, rule in RULES.items():
             self.assertIn("aggregate", rule, state)
 
@@ -191,15 +195,33 @@ class FormatTests(unittest.TestCase):
         chk = run(make([holder(HOLDER_NAME="THE EXAMPLE HOLDINGS INC"), prop(1)]))
         self.assertEqual(chk.status()["NAME-THE"], "FAIL")
 
+    def test_the_must_not_be_written_to_the_prefix_field(self):
+        parsed = prop(1, PROP_OWNER_NAME_LAST="SAMPLE COMPANY", PROP_OWNER_NAME_PREFIX="THE", PROP_NAME_ID="C",
+                      PROP_OWNER_NAME_FIRST="")
+        self.assertEqual(self.status("NAME-THE", parsed), "FAIL")
+        self.assertEqual(self.status("NAME-THE", prop(1, PROP_OWNER_NAME_PREFIX="DR")), "PASS")
+        extra = propadd(1, PADD_OWNER_NAME_LAST="SAMPLE COMPANY", PADD_OWNER_NAME_PREFIX="THE", PADD_NAME_ID="C")
+        self.assertEqual(self.status("NAME-THE", prop(1), extra), "FAIL")
+
     def test_individual_name_shape_is_reported(self):
         self.assertEqual(self.status("NAME-SHAPE", prop(1, PROP_OWNER_NAME_FIRST="")), "WARN")
         self.assertEqual(self.status("NAME-SHAPE", prop(1, PROP_OWNER_NAME_LAST="ALEX Q SAMPLE", PROP_OWNER_NAME_FIRST="")), "WARN")
         self.assertEqual(self.status("NAME-SHAPE", prop(1, PROP_OWNER_NAME_LAST="SAMPLE SUPPLY", PROP_OWNER_NAME_FIRST="",
                                                         PROP_NAME_ID="C")), "PASS")
 
-    def test_dates_are_valid_or_blank_never_zeros(self):
-        self.assertEqual(self.status("FMT-DATE", prop(1, PROP_EN_TRANS_DATE_CCYY="0000", PROP_EN_TRANS_DATE_MM="00",
-                                                      PROP_EN_TRANS_DATE_DD="00")), "FAIL")
+    def test_zero_dates_warn_when_optional_and_fail_when_required(self):
+        zeros = dict(CCYY="0000", MM="00", DD="00")
+        for optional in ("PROP_EN_TRANS_DATE", "PROP_OWNER_DOB"):
+            fields = {"%s_%s" % (optional, part): value for part, value in zeros.items()}
+            self.assertEqual(self.status("FMT-DATE", prop(1, **fields)), "WARN", optional)
+        required = {"PROP_ST_TRANS_DATE_%s" % part: value for part, value in zeros.items()}
+        self.assertEqual(self.status("FMT-DATE", prop(1, **required)), "FAIL")
+        opened = {"TANG_OPENED_DATE_%s" % part: value for part, value in zeros.items()}
+        self.assertEqual(self.status("FMT-DATE", prop(1, PROP_PROPERTY_TYPE="SD01"), tangible(1, **opened)), "FAIL")
+        chk = run(make([holder(HOLDER_INC_DATE_CCYY="0000", HOLDER_INC_DATE_MM="00", HOLDER_INC_DATE_DD="00"), prop(1)]))
+        self.assertEqual(chk.status()["FMT-DATE"], "WARN")
+
+    def test_dates_are_valid_or_blank(self):
         self.assertEqual(self.status("FMT-DATE", prop(1, PROP_ST_TRANS_DATE_MM="02", PROP_ST_TRANS_DATE_DD="30")), "FAIL")
         self.assertEqual(self.status("FMT-DATE", prop(1, PROP_ST_TRANS_DATE_CCYY="", PROP_ST_TRANS_DATE_MM="",
                                                       PROP_ST_TRANS_DATE_DD="")), "FAIL")
@@ -247,10 +269,10 @@ class ReportTypeTests(unittest.TestCase):
         self.assertEqual(run(data, production=True).status()["HOLDER-RPT-TYPE"], "FAIL")
         self.assertEqual(run(make([holder(HOLDER_RPT_TYPE="X"), prop(1)])).status()["HOLDER-RPT-TYPE"], "FAIL")
 
-    def test_remitted_may_be_zero_on_type_a_only(self):
+    def test_remitted_is_zero_on_type_a_and_the_formula_elsewhere(self):
         zero = prop(1, PROP_AMOUNT_REMITTED=0)
         self.assertEqual(run(make([holder(HOLDER_RPT_TYPE="A"), zero])).status()["PROP-MATH"], "PASS")
-        self.assertEqual(run(make([holder(HOLDER_RPT_TYPE="A"), prop(1)])).status()["PROP-MATH"], "PASS")
+        self.assertEqual(run(make([holder(HOLDER_RPT_TYPE="A"), prop(1)])).status()["PROP-MATH"], "WARN")
         self.assertEqual(run(make([holder(HOLDER_RPT_TYPE="A"), prop(1, PROP_AMOUNT_REMITTED=5)])).status()["PROP-MATH"], "FAIL")
         self.assertEqual(run(make([holder(HOLDER_RPT_TYPE="R"), zero])).status()["PROP-MATH"], "FAIL")
 
@@ -283,12 +305,20 @@ class SummaryCountTests(unittest.TestCase):
         chk = run(make(without, count=5), state="TX")
         self.assertEqual((chk.status()["STATE-SUPPRESS"], chk.status()["SUM-COUNT"]), ("PASS", "PASS"))
 
-    def test_unset_jurisdictions_warn_instead_of_guessing(self):
+    def test_dc_pr_and_vi_take_the_inferred_all_records_default(self):
         for state in ("DC", "PR", "VI"):
-            self.assertEqual(run(make(one_of_each(), count=6), state=state).status()["SUM-COUNT"], "WARN")
-            self.assertEqual(run(make(one_of_each(), count=4), state=state).status()["SUM-COUNT"], "WARN")
-            self.assertEqual(run(make(one_of_each(), count=5), state=state).status()["SUM-COUNT"], "FAIL")
-            self.assertEqual(run(make([holder(), prop(1)]), state=state).status()["SUM-COUNT"], "PASS")
+            chk = run(make(one_of_each(), count=6), state=state)
+            self.assertEqual(chk.status()["SUM-COUNT"], "PASS")
+            self.assertTrue(any(f.check == "SUM-COUNT" and "Inferred" in f.msg for f in chk.findings))
+            self.assertEqual(run(make(one_of_each(), count=4), state=state).status()["SUM-COUNT"], "FAIL")
+
+    def test_a_jurisdiction_with_no_rule_warns_instead_of_guessing(self):
+        state = "GU"
+        self.assertNotIn(state, RULES)
+        self.assertEqual(run(make(one_of_each(), count=6), state=state).status()["SUM-COUNT"], "WARN")
+        self.assertEqual(run(make(one_of_each(), count=4), state=state).status()["SUM-COUNT"], "WARN")
+        self.assertEqual(run(make(one_of_each(), count=5), state=state).status()["SUM-COUNT"], "FAIL")
+        self.assertEqual(run(make([holder(), prop(1)]), state=state).status()["SUM-COUNT"], "PASS")
 
     def test_totals_and_negative_report(self):
         data = make([holder(), prop(1)], SUMM_AMOUNT_REPORTED=1)

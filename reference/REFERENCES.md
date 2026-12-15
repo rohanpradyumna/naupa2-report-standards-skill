@@ -41,21 +41,37 @@ Status words used below:
 
 ## State sources: summary record count
 
-From a 50-state review of `SUMM-NBR-OF-RECORDS` dated 2026-09-29. The URLs are
-the ones recorded in that review. They were **not re-read** on 2026-12-15.
+From a 50-state review of `SUMM-NBR-OF-RECORDS` dated 2026-09-29. All seven
+documents were **read** on 2026-12-15. Three classifications changed.
 
-| State | Rule | Document |
+| State | Finding | Document |
 |---|---|---|
-| Hawaii | All records | https://budget.hawaii.gov/wp-content/uploads/2020/02/NAUPAStandardElectronicFileFormat.2025.11.28.pdf |
-| Kansas | All records | https://kansascash.ks.gov/assets/files/naupa_format_revised.pdf |
-| Maryland | All records | https://www.marylandtaxes.gov/unclaimed-property/static_files/NaupaStandard.pdf |
-| North Carolina | All records | https://www.nccash.com/documents/forms-and-guides/nc-electronic-file-format-requirements/download |
-| California | Core records only | https://www.zillionforms.com/2009/P4140137.PDF |
-| Florida | Core records only | Recorded as fltreasurehunt.gov/files/NAUPA-Standard-Format.pdf, which now redirects. Current copy: https://claimyourcashfl.gov/wp-content/uploads/2026/09/NAUPA-Standard-Format.pdf (**Read** 2026-12-15 for its existence and title, not for the count rule) |
-| Texas | TR6 not read | https://www.zillionforms.com/2009/P4149136.PDF (legacy specification) |
+| California | Core records only. The definition lists HOLDER, PROPERTY, PROPADD and SUMINFO and the all-records note is absent | ["Standard NAUPA II Instructions", July 2010](https://www.zillionforms.com/2009/P4140137.PDF), a third-party copy. The State Controller's June 2011 version, read from the Internet Archive, has the same wording. sco.ca.gov refused the request, so no current copy was read |
+| Florida | Core records only. Same as California: no all-records note | ["NAUPA Standard Format", Florida Department of Financial Services, dated 2022-04-13](https://claimyourcashfl.gov/wp-content/uploads/2026/09/NAUPA-Standard-Format.pdf). The older fltreasurehunt.gov address redirects |
+| North Carolina | All records, stated as the state's own rule: the note is kept and the "ACS Wagers" attribution removed | [Electronic File Format Requirements](https://www.nccash.com/documents/forms-and-guides/nc-electronic-file-format-requirements/download), a file created 2026-10-09 |
+| Texas | Count lists HOLDER, PROPERTY, PROPADD, SECURITIES and SUMINFO. TANGIBLE is "Not read by Texas" | ["Electronic Reporting Specifications 2009", July 2009](https://www.zillionforms.com/2009/P4149136.PDF), a third-party copy. The current [Reporting Instructions, pub. 96-478, March 2026](https://claimittexas.gov/docs/96-478.pdf) have no record layout; they require a separate electronic report for safe deposit contents |
+| Hawaii | **Changed:** national text unchanged, with both the limited definition and the note. Not a state rule | [NAUPA Standard Electronic File Format, file dated 2025-11-28](https://budget.hawaii.gov/wp-content/uploads/2020/02/NAUPAStandardElectronicFileFormat.2025.11.28.pdf) |
+| Kansas | **Changed:** national text unchanged | [File dated 2019-03-11](https://kansascash.ks.gov/assets/files/naupa_format_revised.pdf) |
+| Maryland | **Changed:** national text unchanged | The recorded address now returns 404. Read from the [Internet Archive snapshot of 2025-06-06](https://web.archive.org/web/20250606213137/https://www.marylandcomptroller.gov/content/dam/mdcomp/md/unclaimed-property/NaupaStandard.pdf). No current state-hosted copy was found |
 
-The California and Texas documents are hosted on a third-party forms site and
-date from 2009. Replace them with current state-hosted copies when found.
+Hawaii, Kansas and Maryland still count all records, because the national
+default applies to them. What changed is the basis, from Explicit to Inferred.
+
+Still wanted: a current, state-hosted record-level specification for
+California and for Texas.
+
+DC, Puerto Rico and the U.S. Virgin Islands were not in that review. Their
+holder guidance was **read** on 2026-12-15; none publishes a record layout or a
+count rule.
+
+| Jurisdiction | What was read | What it says |
+|---|---|---|
+| District of Columbia | [Instruction booklet, rev. 07/27/21](https://cfo.dc.gov/sites/default/files/dc/sites/ocfo/publication/attachments/Unclaimed%20Property%20Instruction%20Booklet_rev%20072721.pdf) and the holder portal text | NAUPA format through the web portal; refers to NAUPA for the specification. Safe deposit contents are pre-approved from a separate list first |
+| Puerto Rico | [OCIF inactive accounts page](https://ocif.pr.gov/en/cuentasinactivas), the holder guide and the Act 36 reporting forms | NAUPA format by email or CD, plus paper; no portal. Securities are liquidated by the holder before remittance. Two older documents had no readable text |
+| U.S. Virgin Islands | [Holder portal](https://usviholder.unclaimedproperty.com/), Bulletin 2024-02 and the [instruction booklet of 11/4/2024](https://ltg.gov.vi/wp-content/uploads/2024/11/Revised-VI-Unclaimed-Property-Instruction-Booklet-11-4-2024.pdf) | The portal and bulletin require NAUPA II; the later booklet describes Excel by email or CD. The guidance conflicts |
+
+What the DC and U.S. Virgin Islands upload validators enforce sits behind a
+login and was not read.
 
 ## State sources: aggregation, forms, tax ID
 

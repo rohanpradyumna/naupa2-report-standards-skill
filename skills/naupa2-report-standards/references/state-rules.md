@@ -30,9 +30,23 @@ The accepted lists are not bundled with this skill: they change during the
 year and belong to the system that generates the files. Export them to the CSV
 shape in `scripts/state_codes.example.csv` and pass `--state-codes`.
 
-Awaiting the team's confirmation (see "Open points" in `SKILL.md`): whether a
-state code is written to `PROP-RELATIONSHIP-CODE` and `PROP-PROPERTY-TYPE`
-exactly as the state publishes it, or mapped to a national code first.
+**Decided 2026-12-15, for relationship and property type codes alike.** A
+state's code is written to the file exactly as the state publishes it:
+`PROP-RELATIONSHIP-CODE`, `PADD-RELATIONSHIP-CODE` and `PROP-PROPERTY-TYPE`. It
+is never mapped to a national code first. A state that publishes its own codes
+expects to see them, and mapping discards information the state asked for. The
+application's state relationship table and state property code subset are the
+lists to validate against.
+
+Those lists are only as good as their last comparison with the states. A file
+can agree with a list and still be wrong if the list is. For every state whose
+codes differ from the national tables, spot-check the list against the state's
+current holder manual and record the date.
+
+**Codes under review.** A code whose acceptance by a state is in doubt is
+`WARN`, not `ALLOW` and not `BLOCK`. The file is produced, and the code is
+reported on every run. `WARN` is temporary: someone owns checking the state's
+manual and moving the code to `ALLOW` or `BLOCK`.
 
 ## 2. SUMM-NBR-OF-RECORDS: count mode per state
 
@@ -44,25 +58,65 @@ one reading, so the count depends on the destination state.
 
 | Mode | Formula | Jurisdictions |
 |---|---|---|
-| `ALL_PHYSICAL_RECORDS` | TR1 + TR2 + TR3 + TR5 + TR6 + TR9 actually written | 48: every state except California and Florida |
+| `ALL_PHYSICAL_RECORDS` | TR1 + TR2 + TR3 + TR5 + TR6 + TR9 actually written | 51: every jurisdiction except California and Florida |
 | `CORE_RECORDS_ONLY` | TR1 + TR2 + TR3 + TR9. TR5 and TR6 are still written, just not counted | California, Florida |
-| Unset | No rule on record. Do not guess one | DC, Puerto Rico, U.S. Virgin Islands |
 
-- **Basis.** Only six states publish a rule: Hawaii, Kansas, Maryland and North
-  Carolina (all records), California and Florida (core records). The other 44
-  are silent and take the national note as the default. Their mode is
-  *inferred*, not confirmed, and no portal rejection has been reproduced for
-  any of them. Silence never means "core records only". Keep the basis
-  (Explicit or Inferred) next to the mode wherever it is shown, and treat a
-  count-mismatch rejection from a state as evidence to change that state's row.
-- **Texas.** Texas counts all records, and its legacy electronic specification
-  says the TR6 tangible record is not read. Do not write TR6 records for
-  Texas. The property stays on its TR2 record and in every total. This is a
-  rule about which records are written, not about how they are counted.
-- **DC, Puerto Rico, U.S. Virgin Islands.** Not covered by the 50-state review.
-  Generation for them should stay blocked until a rule exists. The checker
-  passes a file with no TR5 or TR6 records (both readings agree), warns when
-  the count follows one reading, and fails when it follows neither.
+- **Basis.** Four states resolve the count in their own words (basis
+  Explicit). The state documents were read on 2026-12-15:
+  - *California* and *Florida* publish the definition with the all-records
+    note removed: "including the HOLDER, PROPERTY, PROPADD and SUMINFO
+    records". Core records only.
+  - *North Carolina* keeps the note and drops "It is the position of ACS
+    Wagers that", so it reads as the state's own instruction: "The
+    SUMM-NBR-OF-RECORDS field should contain the count of all records
+    contained in the file, including the SECURITIES and TANGIBLE Record
+    Types." All records.
+  - *Texas* rewrites the definition: "including the HOLDER, PROPERTY,
+    PROPADD, SECURITIES, and SUMINFO records". With no TR6 written, that is
+    every record in the file.
+- The other 49 jurisdictions are basis Inferred: they take the national note
+  as the default. That includes **Hawaii, Kansas and Maryland**, which an
+  earlier review listed as explicit. Their documents turn out to be the
+  national text unchanged, with both the limited definition and the "ACS
+  Wagers" note, which is the contradiction itself and not a state rule. Their
+  mode does not change; only its basis does.
+- No portal rejection has been reproduced for any Inferred jurisdiction.
+  Silence never means "core records only". Keep the basis next to the mode
+  wherever it is shown, and treat a count-mismatch rejection from a state as
+  evidence to change that state's row.
+- **Texas.** The Texas Electronic Reporting Specifications (July 2009) list
+  the TANGIBLE record as "Not read by Texas", and its section reads in full
+  "This record is not read by Texas." Do not write TR6 records for Texas. The
+  property stays on its TR2 record and in every total. This is a rule about
+  which records are written, not about how they are counted.
+  - That specification is the newest record-level document found, and it
+    survives only as a copy on a third-party forms site. The current Texas
+    instructions (publication 96-478, March 2026) have no record layout and
+    ask only for "a NAUPA2 formatted file", so they neither confirm nor
+    contradict it.
+  - The current instructions do say: "A separate electronic report must be
+    filed for your Safe Deposit Box contents and safekeeping tangible
+    property." Safe deposit property for Texas therefore belongs in its own
+    report, which is a filing rule to build for, beyond leaving out TR6.
+- **DC, Puerto Rico, U.S. Virgin Islands (decided 2026-12-15).** The 50-state
+  review did not cover them. Their holder guidance was read on 2026-12-15 and
+  none of the three publishes a record layout or a count rule, so they take
+  the all-records default with basis Inferred, like every other silent
+  jurisdiction. What each does say:
+  - *DC* requires NAUPA format through its web portal and points to NAUPA for
+    the specification. Safe deposit contents are pre-approved from a separate
+    list before the NAUPA file is sent.
+  - *Puerto Rico* takes NAUPA format by email or CD plus paper, with no
+    portal. Securities are liquidated by the holder before remittance, so a
+    Puerto Rico file should not normally carry TR5 records.
+  - *U.S. Virgin Islands* guidance conflicts: the holder portal and a 2024
+    bulletin require NAUPA II, while the November 2024 instruction booklet
+    describes Excel by email or CD. Confirm the channel with the office before
+    filing.
+- A jurisdiction with no rule on file is never given one by guesswork: the
+  checker passes its file when there are no TR5 or TR6 records (both readings
+  agree), warns when the count follows one reading, and fails when it follows
+  neither.
 - A file with no TR5 and no TR6 records gets the same count under both modes.
 
 Regression test for any generator: one holder, one property, one additional
@@ -71,7 +125,8 @@ an all-records state, 4 for California or Florida, and the same population for
 Texas has no TR6 record. `scripts/test_naupa2_check.py` holds these cases.
 
 Source: a 50-state review of state-published NAUPA II instructions dated
-2026-09-29, and the spec, p.13. State documents are listed in
+2026-09-29; the seven state documents behind it and the DC, Puerto Rico and
+U.S. Virgin Islands holder guidance, read 2026-12-15; and the spec, p.13. Documents are listed in
 `reference/REFERENCES.md`.
 
 ## 3. Report types and preliminary (type A) reports
@@ -85,13 +140,20 @@ Source: a 50-state review of state-published NAUPA II instructions dated
 - `T` is valid NAUPA II. The layout table on p.19 lists only "A or R", which is
   why it is easy to miss, but the field definition defines all three. A test
   file is not a filing: anything sent as the real report must be `A` or `R`.
-  Whether a particular state's portal takes `T` files is that state's choice.
+- Decided 2026-12-15: test files carry `T` and are never marked `R`, because
+  an `R` test file is indistinguishable from a real filing. Run the checker
+  with `--production` before release so a `T` file cannot be filed. No
+  published list says which state portals accept `T` uploads; record it per
+  state as portals are tried. A portal refusing a `T` file says nothing about
+  the file's contents.
 - On a type `A` report nothing is remitted, so `PROP-AMOUNT-REMITTED` and
-  `SUMM-AMOUNT-REMITTED` may be zero on every record. The spec's formula
-  (remitted = advertised + addition - deletion, p.9) has no stated exception,
-  so a type `A` file that carries the formula value is also accepted. A file
-  that carries anything else fails. Advertised = reported - deduction applies
-  to every report type.
+  `SUMM-AMOUNT-REMITTED` are zero on every record (decided 2026-12-15). A
+  California type `A` file produced by a commercial reporting product carries
+  zero too. The spec's formula (remitted = advertised + addition - deletion,
+  p.9) has no stated exception, so the checker warns, rather than fails, when
+  a type `A` record carries the formula value, and fails any other value. Not
+  yet confirmed for Puerto Rico. Advertised = reported - deduction applies to
+  every report type.
 - On type `R` and `T` reports the remitted formula is enforced.
 
 ## 4. Aggregate reporting
@@ -176,10 +238,24 @@ state before filing close to a limit.
 | WI | Wisconsin | 50 | $50 | |
 | WY | Wyoming | 50 | $50 | |
 
-How the checker treats an `AP` record: Idaho, Nebraska and Nevada fail. Oregon,
-Puerto Rico and the U.S. Virgin Islands warn. Securities aggregated for New
-York or North Carolina fail. Everywhere else the amount is tested against the
-item count in the description as described above.
+### Block or flag (decided 2026-12-15)
+
+A generator blocks an aggregate record where the rule is certain and flags it
+where it is not. The checker's errors and warnings follow the same split.
+
+| | Cases |
+|---|---|
+| Block (checker: error) | An aggregate record for Idaho, Nebraska or Nevada. Aggregated securities for New York or North Carolina. An amount above item count x the state's per-item limit |
+| Flag (checker: warning) | Oregon, which needs the state's authorization. Puerto Rico and the U.S. Virgin Islands, which publish no amount. Oklahoma, whose published limit is unclear. A blank description. A code other than the family's `xx99` code. An aggregate record that is not first within its property type |
+
+Aggregation is optional in every state: none requires it. Blocking therefore
+never prevents a valid filing; it only means the owners are reported
+individually.
+
+Test data should be realistic per state. An aggregate scenario belongs only in
+states that allow aggregation, carries a description that lists the combined
+counts, and stays within the state's limit. One identical aggregate record
+copied into every state's file will be wrong for several of them.
 
 Source: https://unclaimed.org/property-type-aggregate-amount/ and, for New
 Jersey, https://www.nj.gov/treasury/unclaimed-property/BusinessFAQs.shtml

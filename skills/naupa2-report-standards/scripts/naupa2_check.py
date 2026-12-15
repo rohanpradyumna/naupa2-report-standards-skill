@@ -299,7 +299,7 @@ CHECKS = OrderedDict([
     ("FMT-MANDATORY", "Mandatory fields are populated"),
     ("FMT-NAME", "Name fields use only A-Z, 0-9, space and &"),
     ("FMT-ADDRESS", "Address and city fields use the allowed characters"),
-    ("FMT-DATE", "Dates are valid CCYYMMDD or blank, never zeros"),
+    ("FMT-DATE", "Dates are valid CCYYMMDD or blank; required dates are present"),
     ("FMT-ZIP", "ZIP is 5 digits + 4 spaces or 9 digits"),
     ("FMT-STATE", "State fields hold US postal abbreviations"),
     ("FMT-COUNTRY", "Country fields hold 3-letter ISO codes"),
@@ -608,7 +608,14 @@ class Checker(object):
                 continue
             shown = "<not shown>" if hide else "'%s'" % raw
             if raw == "00000000":
-                self.err("FMT-DATE", rec, label, "date is all zeros; leave it blank (spaces) when there is no date")
+                # Required dates: zeros mean the date is missing. Optional dates: some vendor
+                # output zero-fills them and states accept it, so report without failing.
+                if level == "O":
+                    self.warn("FMT-DATE", rec, label, "optional date is all zeros; write spaces when there is no date")
+                elif level == "R" and rec.tr == "2" and rec.get("PROP-OWNER-TYPE-CODE") == "AP":
+                    self.warn("FMT-DATE", rec, label, "last activity date is all zeros on an aggregate record")
+                else:
+                    self.err("FMT-DATE", rec, label, "required date is all zeros")
                 continue
             if not raw.isdigit():
                 self.err("FMT-DATE", rec, label, "%s is not CCYYMMDD" % shown)
@@ -661,6 +668,9 @@ class Checker(object):
             self.err("FMT-ZIP", rec, zip_f, "'%s' is not 5 digits + 4 spaces or 9 digits" % zipc)
 
     def check_the(self, rec, field, business):
+        prefix_field = field.replace("-LAST", "-PREFIX")
+        if prefix_field != field and rec.s(prefix_field) == "THE":
+            self.err("NAME-THE", rec, prefix_field, '"THE" is in the prefix field; it belongs at the end of the last-name field')
         words = rec.s(field).split()
         if not words:
             return
@@ -742,7 +752,14 @@ class Checker(object):
                      % (money(adv), money(rep), money(ded)))
         expected = max(adv + add - dele, 0)
         if rtype == "A":
-            if rem not in (0, expected):
+            # Nothing is remitted on an advertising report, so the rule is zero. The spec's
+            # formula has no stated exception, so the formula value is reported, not failed.
+            if rem == 0:
+                pass
+            elif rem == expected:
+                self.warn("PROP-MATH", rec, "PROP-AMOUNT-REMITTED",
+                          "remitted %s on a type A report; nothing is remitted yet, so this should be zero" % money(rem))
+            else:
                 self.err("PROP-MATH", rec, "PROP-AMOUNT-REMITTED",
                          "remitted %s on a type A report is neither 0 nor advertised + addition - deletion (%s)"
                          % (money(rem), money(expected)))

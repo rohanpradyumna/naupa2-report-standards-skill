@@ -9,7 +9,8 @@ Compiled from the official NAUPA (National Association of Unclaimed Property
 Administrators, unclaimed.org) specification, state-published instructions and
 NAUPA's own state tables. Page numbers refer to the 11/20/2019 revision of the
 spec, which is bundled with this repository. Each section ends with its source
-and the date it was last verified; section 11 lists what is still unconfirmed.
+and the date it was last verified; section 11 lists what has been decided
+and what is still unconfirmed.
 
 **Scope: NAUPA II only.** NAUPA III is a different format and is not covered.
 
@@ -21,7 +22,7 @@ and the date it was last verified; section 11 lists what is still unconfirmed.
 | Position, length, type and allowed values of any field | `references/record-layout.md` |
 | A state's count mode, aggregation limit, cover form, code rules | `references/state-rules.md` |
 | Machine-readable state rules | `scripts/state_rules.json` |
-| What is still awaiting confirmation | Section 11 |
+| What has been decided and what is still open | Section 11 |
 
 ## 1. What NAUPA II is
 
@@ -73,7 +74,9 @@ No periods, hyphens, apostrophes or commas, and no lower case.
 - **Punctuation is never allowed.** Spec: "Punctuation should never be used
   under any circumstances (periods, commas, apostrophes, etc.)"
 - **"The" moves to the end**: "The Smith Company" becomes "Smith Company The".
-  The same holds when "The" sits behind a leading prefix such as `DBA`.
+  The same holds when "The" sits behind a leading word such as `DBA`, and
+  "The" is never written to the PREFIX field: a name parser that treats it as
+  a title leaves `SMITH COMPANY` in LAST, which is wrong.
 - **Do not abbreviate the first word**: "American" not "Amer", "National" not
   "Natl", "first" never "1st", unless the number is part of a registered name
   ("A1 Inc", "84 Lumber").
@@ -94,7 +97,7 @@ Source: spec pp. 5, 7, 10 and the (V) column on pp. 19-22. Last verified
 
 | Field kind | Rule | Common failure |
 |---|---|---|
-| Dates (CCYY, MM, DD) | A real calendar date, or all eight bytes blank. Never `00000000`. `PROP-ST-TRANS-DATE` is required; use `01` for an unknown month or day | Zero-filled empty dates; 30 February |
+| Dates (CCYY, MM, DD) | A real calendar date, or all eight bytes blank. Write blanks, not `00000000`, when there is no date: zeros in a required date fail, zeros in an optional date are reported as a warning because some vendor output does this and states accept it. `PROP-ST-TRANS-DATE` is required; use `01` for an unknown month or day | Zero-filled empty dates; 30 February |
 | ZIP (9 bytes) | 5 digits + 4 spaces, or 9 digits. No hyphen. Never pad a 5-digit ZIP with zeros | `44601-493`: hyphen kept and the last digit cut off |
 | State | US postal abbreviation; blank when the address is outside the US | Province codes with a blank country |
 | Country | 3-letter ISO 3166-1 code (`USA`, `CAN`) | 2-letter codes |
@@ -106,7 +109,8 @@ Source: spec pp. 5, 7, 10 and the (V) column on pp. 19-22. Last verified
 | Telephone extension | Space fill, never zero fill | |
 
 Money on every property record: **advertised = reported - deduction** and, on
-`R` and `T` reports, **remitted = advertised + addition - deletion**. A
+`R` and `T` reports, **remitted = advertised + addition - deletion**. On a
+type `A` report **remitted is zero**, on every property and in the summary. A
 deduction, addition or deletion type code is required whenever its amount (or
 its share count) is above zero. The summary record repeats the six amount
 totals and four share totals, and each must equal the sum of the property
@@ -153,15 +157,15 @@ national tables. A state code that is not in the national tables is not an
 error; a code the state does not accept is. Without a state list, a
 non-national code is "unverified", never silently passed.
 
-**Summary record count.** `SUMM-NBR-OF-RECORDS` counts every record for 48
-states (basis: published by Hawaii, Kansas, Maryland and North Carolina,
-inferred from the national note for the rest) and only TR1 + TR2 + TR3 + TR9
-for **California and Florida**. **Texas** counts all records and does not read
-TR6, so no TR6 records are written for Texas. DC, Puerto Rico and the U.S.
-Virgin Islands have no rule on record: do not guess one.
+**Summary record count.** `SUMM-NBR-OF-RECORDS` counts every record for 51
+jurisdictions and only TR1 + TR2 + TR3 + TR9 for **California and Florida**.
+Four states say so in their own words (California, Florida, North Carolina,
+Texas); the other 49 take the national note as the default, and that basis is
+recorded as Inferred. **Texas** does not read TR6, so no TR6 records are
+written for Texas, and it asks for safe deposit contents in a separate report.
 
 **Report type.** On a type `A` report nothing is remitted, so remitted amounts
-may be zero. `T` marks a test file.
+are zero. `T` marks a test file.
 
 **Aggregation.** Each state sets its own per-item limit, from $3 (West
 Virginia) to $100. Idaho, Nebraska and Nevada have no aggregation; Oregon
@@ -284,12 +288,12 @@ checker covers the ones marked (c).
 - [ ] (c) Numeric fields are zero-filled and right-justified, including share
       fields; character fields are space-filled and left-justified; every field
       is at its exact width.
-- [ ] (c) Dates are valid or blank, never zeros; ZIP, state, country and tax ID
-      follow section 3.
+- [ ] (c) Dates are valid or blank, and required dates are present; ZIP, state,
+      country and tax ID follow section 3.
 - [ ] (c) Mandatory fields are populated unless the spec's own condition says
       otherwise (a deduction type only when the deduction amount is above zero).
 - [ ] (c) Advertised = reported - deduction on every record; remitted =
-      advertised + addition - deletion on `R` reports; zero is allowed on `A`.
+      advertised + addition - deletion on `R` reports; remitted is zero on `A`.
 - [ ] (c) `HOLDER-RPT-TYPE` is `A` or `R` on anything filed; `T` only on test
       files.
 - [ ] (c) Every property type and relationship code is on the **destination
@@ -301,37 +305,77 @@ checker covers the ones marked (c).
 - [ ] (c) Aggregate (`AP`) records only where the state allows aggregation and
       within its per-item limit; first within their property type; description
       lists the combined counts.
-- [ ] The count mode's basis (Explicit or Inferred) is stored and shown; DC,
-      Puerto Rico and the U.S. Virgin Islands are blocked until they have one.
+- [ ] The count mode's basis (Explicit or Inferred) is stored and shown, and a
+      jurisdiction with no mode on file is blocked rather than given a guess.
 - [ ] The cover sheet's counts and totals equal the summary record, including
       `ZZZZ` properties, and the state's own form is used where one is
       required.
 - [ ] Due-diligence letters went out inside the state's window.
 
-## 11. Open points and verification status
+## 11. Decisions, open points and verification status
 
-Awaiting the team's confirmation. Until then the skill behaves as shown.
+### Decided
 
-| # | Point | What the skill does now | Still to confirm |
+Decided by the skill's owner on the dates shown. Rows 1 to 6 are the six points
+raised in the validation review of December 2026.
+
+| # | Point | Decision | Decided |
 |---|---|---|---|
-| 1 | Relationship codes per state | Validates against the state's list when one is supplied; otherwise warns on non-national codes | Are state codes written as published, or mapped to a national code? Is the application's state relationship table the list to validate against? |
-| 2 | Property codes per state | Same as point 1 | Is the application's state property code subset the list to validate against? Do codes marked "review pending" stay `WARN`? |
-| 3 | Report type `T` | Accepts `T` as a test file (spec p.5); `--production` rejects it | Which state portals accept `T` files for testing |
-| 4 | Remitted on type `A` | Accepts zero or the formula value | Reconfirm that zero is what two-cycle states expect on the preliminary report |
-| 5 | Summary count | Count mode per state; DC, PR and VI unset; no TR6 for Texas | A rule for DC, PR and VI; the Texas rule has not been tried on a real file with tangible records |
-| 6 | Aggregation | Flags `AP` records by state rule and per-item limit | Should the generator block these, or only flag them? Confirm limits with Oklahoma, Puerto Rico and the U.S. Virgin Islands |
+| 1 | Relationship codes per state | State codes are written to `PROP-RELATIONSHIP-CODE` and `PADD-RELATIONSHIP-CODE` exactly as the state publishes them, never mapped to a national code. The application's state relationship table is the list to validate against. That table should be spot-checked against the state's own holder manual for each state whose codes differ from the national 31 | 2026-12-15 |
 
-| Section | Last verified | Checked against | Product build or BRD |
+| 2 | Property codes per state | Same rule as point 1: property type codes are written as the state publishes them and validated against the application's state property code subset, which gets the same spot-check. A code marked "review pending" is `WARN`: the file is produced and the code is reported on every run until someone checks the state's manual and sets it to `ALLOW` or `BLOCK`. `WARN` is a temporary status with an owner, not a resting place | 2026-12-15 |
+
+| 3 | Report type `T` | Test files carry `T`. Anything filed is `A` or `R`, and the release check runs the checker with `--production`, which fails a `T` file. A test file is never marked `R`: it would be indistinguishable from a real filing. No published list says which state portals accept `T` uploads, so record that per state as portals are tried; a portal refusing a `T` file says nothing about the file's contents | 2026-12-15 |
+
+| 4 | Remitted on type `A` | Remitted is zero on a type `A` report, on every property record and in the summary (spec p.4: nothing is remitted yet). A California type `A` file produced by a commercial reporting product carries zero as well. Because the formula on p.9 has no stated exception, the checker warns rather than fails when a type `A` record carries advertised + addition - deletion, and fails any other value. Not yet confirmed for Puerto Rico | 2026-12-15 |
+
+| 6 | Aggregation | The generator blocks where the rule is certain and flags where it is not. **Block:** an aggregate record for Idaho, Nebraska or Nevada; aggregated securities for New York or North Carolina; an amount above item count x the state's per-item limit. **Flag:** Oregon (needs the state's authorization), Puerto Rico and the U.S. Virgin Islands (nothing published), Oklahoma (published limit unclear), a blank description, a non-`xx99` code. Aggregation is optional in every state, so blocking never prevents a valid filing. Test data must be realistic per state: no aggregate record where aggregation is not allowed, a description that lists the combined counts, an amount within the limit | 2026-12-15 |
+
+| 5 | Summary count for DC, PR and VI | All three count every record, basis Inferred. Their holder guidance was read and none publishes a record layout or a count rule, so they are treated like every other silent jurisdiction. They no longer need to be blocked for want of a mode | 2026-12-15 |
+
+### Still open or ambiguous
+
+Nothing below is settled. Each row says what the skill does meanwhile and who
+can close it.
+
+| Item | Why it is open | What the skill does now | Who can close it |
 |---|---|---|---|
-| 1-3, 6 and `references/record-layout.md` | 2026-12-15 | 2019 spec, read in full; 2025 revision compared as text | not recorded |
-| 4 | 2026-12-15 | Wisconsin Pub. 82 and the NY, OH, TX and KY pages read; DE, CA and SURCH not | not recorded |
-| 5: codes | 2026-12-15 | Spec p.14; no state lists bundled | not recorded |
-| 5: summary count | 2026-12-15 | 50-state review of 2026-09-29; state documents not re-read | not recorded |
-| 5: aggregation | 2026-12-15 | NAUPA aggregate amount page, read in full | not recorded |
-| 7 | 2026-12-15 | State forms: 2 verified, 1 partly, 2 unverified | not recorded |
-| 8 | 2026-12-15 | 1 of 2 articles readable | not recorded |
+| Per-state code lists | Not bundled, and not yet compared with each state's own manual | Validates against a list passed with `--state-codes`; otherwise warns on any non-national code | Team: supply the export, then spot-check the states whose codes differ |
+| Codes marked "review pending" | Acceptance by the state is in doubt | Reports them as `WARN` on every run | Whoever owns each code: check the state's manual, set `ALLOW` or `BLOCK` |
+| Count mode for 49 jurisdictions | Inferred from the national note; no state confirmation and no portal rejection reproduced | Counts all records and labels the basis Inferred | A portal test or a rejection per state |
+| California count rule | Confirmed from 2010 and 2011 documents only; the State Controller's site could not be read | Core records only | Anyone who can open the current California specification |
+| Texas tangible records | The "not read by Texas" rule comes from a July 2009 specification; no current record-level one exists. Tried on synthetic data only | Fails a Texas file that carries TR6 | Team: a real file with a safe deposit property; ask Texas whether the rule still holds |
+| Texas safe deposit report | Current Texas instructions ask for a separate electronic report for safe deposit contents | Documented, not checked | Team: decide how that report is produced |
+| Remitted on type `A` for Puerto Rico | Zero is confirmed for California only | Passes zero, warns on the formula value | A Puerto Rico filing or the Puerto Rico office |
+| Which portals accept `T` files | No published list | Accepts `T`; `--production` rejects it | Recorded per state as portals are tried |
+| U.S. Virgin Islands filing channel | The portal and a 2024 bulletin require NAUPA II; the later instruction booklet describes Excel | Treated as a NAUPA II jurisdiction | The Virgin Islands office |
+| What the DC and Virgin Islands upload validators enforce | Behind a login | Not known | Anyone with a holder account |
+| Aggregate limit: Oklahoma | Published as "> 50", which reads as a typo | Uses $50 and warns | Oklahoma |
+| Aggregate limit: Puerto Rico, U.S. Virgin Islands | Nothing published | Warns on any aggregate record | The two offices |
+| Aggregate limits generally | NAUPA's table does not say whether a bare number means "under" or "up to", and carries no date | Fails only when the amount exceeds item count x limit | Each state, before filing near a limit |
+| Oregon aggregation | Needs the state's authorization, which a file cannot show | Warns | Whoever holds the authorization |
+| Owner tax ID | No state was found that makes it mandatory; an unverified lead points to Indiana or Maine for bank accounts and wages | Checks format only; `--require-tin` enforces it once known | Anyone who can read the Indiana and Maine manuals |
+| State cover forms | California UFS-1 unread, Pennsylvania AP-1 fields unread, no current source for Florida DFS-UP-111 | Documented as unverified | Research, or the states |
+| Remitted shares | The spec gives no formula for shares; number + added - deleted is inferred by analogy with cash | Warns, never fails | Team, or a state's rejection |
+| Space-filled optional numeric fields | The spec says numeric fields are zero-filled but vendors differ on unused ones (interest rate, original shares held) | Warns | Team: pick one and keep to it |
+| Address characters | The spec's acceptable values exclude `#`, `/`, `-` and `.` in address lines; states commonly accept them | Warns | A state's rejection |
+| Name shape | "Single-word name" and "full name in LAST" are heuristics, not spec rules | Warns | Reviewer judgment per record |
 
-Fill in the last column with the build or requirements document each section
-was checked against, and update the date whenever a section is re-verified.
+### Verification status
+
+| Section | Last verified | Checked against | QA files reviewed against it |
+|---|---|---|---|
+| 1-3, 6 and `references/record-layout.md` | 2026-12-15 | 2019 spec, read in full; 2025 revision compared as text | Files from the QA runs of 10 and 11 December 2026 |
+| 4 | 2026-12-15 | Wisconsin Pub. 82 and the NY, OH, TX and KY pages read; DE, CA and SURCH not | Not covered by the review |
+| 5: codes | 2026-12-15 | Spec p.14; no state lists bundled | Files from the QA runs of 10 and 11 December 2026 |
+| 5: summary count | 2026-12-15 | The CA, FL, HI, KS, MD, NC and TX documents and the DC, PR and VI guidance, all read. No current Texas record-level specification exists | Files from the QA runs of 10 and 11 December 2026 |
+| 5: aggregation | 2026-12-15 | NAUPA aggregate amount page, read in full | Files from the QA runs of 10 and 11 December 2026 |
+| 7 | 2026-12-15 | State forms: 2 verified, 1 partly, 2 unverified | Files from the QA runs of 10 and 11 December 2026 |
+| 8 | 2026-12-15 | 1 of 2 articles readable | Not covered by the review |
+
+The last column names the QA runs whose generated files were reviewed against
+that section in the validation review of December 2026; it records what was
+compared, not that every file passed. Update the date and this column whenever
+a section is re-verified against a later run.
 `reference/REFERENCES.md` lists every source with its URL and whether it was
 read.
