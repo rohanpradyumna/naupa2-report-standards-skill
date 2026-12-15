@@ -316,6 +316,9 @@ checker covers the ones marked (c).
 
 ### Decided
 
+Decided by the skill's owner on the dates shown. Rows 1 to 6 are the six points
+raised in the validation review of December 2026.
+
 | # | Point | Decision | Decided |
 |---|---|---|---|
 | 1 | Relationship codes per state | State codes are written to `PROP-RELATIONSHIP-CODE` and `PADD-RELATIONSHIP-CODE` exactly as the state publishes them, never mapped to a national code. The application's state relationship table is the list to validate against. That table should be spot-checked against the state's own holder manual for each state whose codes differ from the national 31 | 2026-12-15 |
@@ -330,14 +333,33 @@ checker covers the ones marked (c).
 
 | 5 | Summary count for DC, PR and VI | All three count every record, basis Inferred. Their holder guidance was read and none publishes a record layout or a count rule, so they are treated like every other silent jurisdiction. They no longer need to be blocked for want of a mode | 2026-12-15 |
 
-### Still open
+### Still open or ambiguous
 
-Awaiting the team's confirmation. Until then the skill behaves as shown.
+Nothing below is settled. Each row says what the skill does meanwhile and who
+can close it.
 
-| # | Point | What the skill does now | Still to confirm |
+| Item | Why it is open | What the skill does now | Who can close it |
 |---|---|---|---|
-| 5 | Texas tangible records | Fails a Texas file that carries TR6 records | The rule rests on a July 2009 Texas specification; no current record-level one was found. It has only been run on synthetic data. Try it on a real file with a safe deposit property, and decide how the separate safe deposit report Texas asks for is produced |
-| 6 | Aggregation limits | Warns on aggregate records for Oklahoma, Puerto Rico and the U.S. Virgin Islands | Oklahoma's limit is published as "> 50"; Puerto Rico and the U.S. Virgin Islands publish none. Confirm each with the state |
+| Per-state code lists | Not bundled, and not yet compared with each state's own manual | Validates against a list passed with `--state-codes`; otherwise warns on any non-national code | Team: supply the export, then spot-check the states whose codes differ |
+| Codes marked "review pending" | Acceptance by the state is in doubt | Reports them as `WARN` on every run | Whoever owns each code: check the state's manual, set `ALLOW` or `BLOCK` |
+| Count mode for 49 jurisdictions | Inferred from the national note; no state confirmation and no portal rejection reproduced | Counts all records and labels the basis Inferred | A portal test or a rejection per state |
+| California count rule | Confirmed from 2010 and 2011 documents only; the State Controller's site could not be read | Core records only | Anyone who can open the current California specification |
+| Texas tangible records | The "not read by Texas" rule comes from a July 2009 specification; no current record-level one exists. Tried on synthetic data only | Fails a Texas file that carries TR6 | Team: a real file with a safe deposit property; ask Texas whether the rule still holds |
+| Texas safe deposit report | Current Texas instructions ask for a separate electronic report for safe deposit contents | Documented, not checked | Team: decide how that report is produced |
+| Remitted on type `A` for Puerto Rico | Zero is confirmed for California only | Passes zero, warns on the formula value | A Puerto Rico filing or the Puerto Rico office |
+| Which portals accept `T` files | No published list | Accepts `T`; `--production` rejects it | Recorded per state as portals are tried |
+| U.S. Virgin Islands filing channel | The portal and a 2024 bulletin require NAUPA II; the later instruction booklet describes Excel | Treated as a NAUPA II jurisdiction | The Virgin Islands office |
+| What the DC and Virgin Islands upload validators enforce | Behind a login | Not known | Anyone with a holder account |
+| Aggregate limit: Oklahoma | Published as "> 50", which reads as a typo | Uses $50 and warns | Oklahoma |
+| Aggregate limit: Puerto Rico, U.S. Virgin Islands | Nothing published | Warns on any aggregate record | The two offices |
+| Aggregate limits generally | NAUPA's table does not say whether a bare number means "under" or "up to", and carries no date | Fails only when the amount exceeds item count x limit | Each state, before filing near a limit |
+| Oregon aggregation | Needs the state's authorization, which a file cannot show | Warns | Whoever holds the authorization |
+| Owner tax ID | No state was found that makes it mandatory; an unverified lead points to Indiana or Maine for bank accounts and wages | Checks format only; `--require-tin` enforces it once known | Anyone who can read the Indiana and Maine manuals |
+| State cover forms | California UFS-1 unread, Pennsylvania AP-1 fields unread, no current source for Florida DFS-UP-111 | Documented as unverified | Research, or the states |
+| Remitted shares | The spec gives no formula for shares; number + added - deleted is inferred by analogy with cash | Warns, never fails | Team, or a state's rejection |
+| Space-filled optional numeric fields | The spec says numeric fields are zero-filled but vendors differ on unused ones (interest rate, original shares held) | Warns | Team: pick one and keep to it |
+| Address characters | The spec's acceptable values exclude `#`, `/`, `-` and `.` in address lines; states commonly accept them | Warns | A state's rejection |
+| Name shape | "Single-word name" and "full name in LAST" are heuristics, not spec rules | Warns | Reviewer judgment per record |
 
 ### Verification status
 
