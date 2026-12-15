@@ -158,11 +158,11 @@ error; a code the state does not accept is. Without a state list, a
 non-national code is "unverified", never silently passed.
 
 **Summary record count.** `SUMM-NBR-OF-RECORDS` counts every record for 51
-jurisdictions (basis: published by Hawaii, Kansas, Maryland and North
-Carolina, inferred from the national note for the rest, including DC, Puerto
-Rico and the U.S. Virgin Islands) and only TR1 + TR2 + TR3 + TR9 for
-**California and Florida**. **Texas** counts all records and does not read
-TR6, so no TR6 records are written for Texas.
+jurisdictions and only TR1 + TR2 + TR3 + TR9 for **California and Florida**.
+Four states say so in their own words (California, Florida, North Carolina,
+Texas); the other 49 take the national note as the default, and that basis is
+recorded as Inferred. **Texas** does not read TR6, so no TR6 records are
+written for Texas, and it asks for safe deposit contents in a separate report.
 
 **Report type.** On a type `A` report nothing is remitted, so remitted amounts
 are zero. `T` marks a test file.
@@ -336,7 +336,7 @@ Awaiting the team's confirmation. Until then the skill behaves as shown.
 
 | # | Point | What the skill does now | Still to confirm |
 |---|---|---|---|
-| 5 | Texas tangible records | Fails a Texas file that carries TR6 records | The rule has only been run on synthetic data. Try it on a real file with a safe deposit property |
+| 5 | Texas tangible records | Fails a Texas file that carries TR6 records | The rule rests on a July 2009 Texas specification; no current record-level one was found. It has only been run on synthetic data. Try it on a real file with a safe deposit property, and decide how the separate safe deposit report Texas asks for is produced |
 | 6 | Aggregation limits | Warns on aggregate records for Oklahoma, Puerto Rico and the U.S. Virgin Islands | Oklahoma's limit is published as "> 50"; Puerto Rico and the U.S. Virgin Islands publish none. Confirm each with the state |
 
 ### Verification status
@@ -346,7 +346,7 @@ Awaiting the team's confirmation. Until then the skill behaves as shown.
 | 1-3, 6 and `references/record-layout.md` | 2026-12-15 | 2019 spec, read in full; 2025 revision compared as text | Files from the QA runs of 10 and 11 December 2026 |
 | 4 | 2026-12-15 | Wisconsin Pub. 82 and the NY, OH, TX and KY pages read; DE, CA and SURCH not | Not covered by the review |
 | 5: codes | 2026-12-15 | Spec p.14; no state lists bundled | Files from the QA runs of 10 and 11 December 2026 |
-| 5: summary count | 2026-12-15 | 50-state review of 2026-09-29, state documents not re-read; DC, PR and VI guidance read | Files from the QA runs of 10 and 11 December 2026 |
+| 5: summary count | 2026-12-15 | The CA, FL, HI, KS, MD, NC and TX documents and the DC, PR and VI guidance, all read. No current Texas record-level specification exists | Files from the QA runs of 10 and 11 December 2026 |
 | 5: aggregation | 2026-12-15 | NAUPA aggregate amount page, read in full | Files from the QA runs of 10 and 11 December 2026 |
 | 7 | 2026-12-15 | State forms: 2 verified, 1 partly, 2 unverified | Files from the QA runs of 10 and 11 December 2026 |
 | 8 | 2026-12-15 | 1 of 2 articles readable | Not covered by the review |

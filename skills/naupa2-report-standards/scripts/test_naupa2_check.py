@@ -145,6 +145,8 @@ class LayoutTests(unittest.TestCase):
         for state in ("DC", "PR", "VI"):
             self.assertEqual((RULES[state]["count_mode"], RULES[state]["count_basis"]), ("ALL_PHYSICAL_RECORDS", "Inferred"))
         self.assertEqual(RULES["TX"]["suppressed_record_types"], ["6"])
+        self.assertEqual(sorted(s for s, r in RULES.items() if r["count_basis"] == "Explicit"), ["CA", "FL", "NC", "TX"])
+        self.assertEqual(len([s for s, r in RULES.items() if r["count_basis"] == "Inferred"]), 49)
         for state, rule in RULES.items():
             self.assertIn("aggregate", rule, state)
 

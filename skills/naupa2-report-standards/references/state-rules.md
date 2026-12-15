@@ -61,18 +61,43 @@ one reading, so the count depends on the destination state.
 | `ALL_PHYSICAL_RECORDS` | TR1 + TR2 + TR3 + TR5 + TR6 + TR9 actually written | 51: every jurisdiction except California and Florida |
 | `CORE_RECORDS_ONLY` | TR1 + TR2 + TR3 + TR9. TR5 and TR6 are still written, just not counted | California, Florida |
 
-- **Basis.** Only six states publish a rule: Hawaii, Kansas, Maryland and North
-  Carolina (all records), California and Florida (core records). The other 47
-  jurisdictions are silent and take the national note as the default. Their
-  mode is *inferred*, not confirmed, and no portal rejection has been
-  reproduced for any of them. Silence never means "core records only". Keep
-  the basis (Explicit or Inferred) next to the mode wherever it is shown, and
-  treat a count-mismatch rejection from a state as evidence to change that
-  state's row.
-- **Texas.** Texas counts all records, and its legacy electronic specification
-  says the TR6 tangible record is not read. Do not write TR6 records for
-  Texas. The property stays on its TR2 record and in every total. This is a
-  rule about which records are written, not about how they are counted.
+- **Basis.** Four states resolve the count in their own words (basis
+  Explicit). The state documents were read on 2026-12-15:
+  - *California* and *Florida* publish the definition with the all-records
+    note removed: "including the HOLDER, PROPERTY, PROPADD and SUMINFO
+    records". Core records only.
+  - *North Carolina* keeps the note and drops "It is the position of ACS
+    Wagers that", so it reads as the state's own instruction: "The
+    SUMM-NBR-OF-RECORDS field should contain the count of all records
+    contained in the file, including the SECURITIES and TANGIBLE Record
+    Types." All records.
+  - *Texas* rewrites the definition: "including the HOLDER, PROPERTY,
+    PROPADD, SECURITIES, and SUMINFO records". With no TR6 written, that is
+    every record in the file.
+- The other 49 jurisdictions are basis Inferred: they take the national note
+  as the default. That includes **Hawaii, Kansas and Maryland**, which an
+  earlier review listed as explicit. Their documents turn out to be the
+  national text unchanged, with both the limited definition and the "ACS
+  Wagers" note, which is the contradiction itself and not a state rule. Their
+  mode does not change; only its basis does.
+- No portal rejection has been reproduced for any Inferred jurisdiction.
+  Silence never means "core records only". Keep the basis next to the mode
+  wherever it is shown, and treat a count-mismatch rejection from a state as
+  evidence to change that state's row.
+- **Texas.** The Texas Electronic Reporting Specifications (July 2009) list
+  the TANGIBLE record as "Not read by Texas", and its section reads in full
+  "This record is not read by Texas." Do not write TR6 records for Texas. The
+  property stays on its TR2 record and in every total. This is a rule about
+  which records are written, not about how they are counted.
+  - That specification is the newest record-level document found, and it
+    survives only as a copy on a third-party forms site. The current Texas
+    instructions (publication 96-478, March 2026) have no record layout and
+    ask only for "a NAUPA2 formatted file", so they neither confirm nor
+    contradict it.
+  - The current instructions do say: "A separate electronic report must be
+    filed for your Safe Deposit Box contents and safekeeping tangible
+    property." Safe deposit property for Texas therefore belongs in its own
+    report, which is a filing rule to build for, beyond leaving out TR6.
 - **DC, Puerto Rico, U.S. Virgin Islands (decided 2026-12-15).** The 50-state
   review did not cover them. Their holder guidance was read on 2026-12-15 and
   none of the three publishes a record layout or a count rule, so they take
@@ -100,8 +125,8 @@ an all-records state, 4 for California or Florida, and the same population for
 Texas has no TR6 record. `scripts/test_naupa2_check.py` holds these cases.
 
 Source: a 50-state review of state-published NAUPA II instructions dated
-2026-09-29; DC, Puerto Rico and U.S. Virgin Islands holder guidance read
-2026-12-15; and the spec, p.13. Documents are listed in
+2026-09-29; the seven state documents behind it and the DC, Puerto Rico and
+U.S. Virgin Islands holder guidance, read 2026-12-15; and the spec, p.13. Documents are listed in
 `reference/REFERENCES.md`.
 
 ## 3. Report types and preliminary (type A) reports
