@@ -1,0 +1,20 @@
+# Format example for --state-codes. These rows are placeholders, NOT a real accepted-code list.
+# Export the real lists from the system of record (the application's per-state code tables)
+# and keep that export out of public repositories if it is internal.
+#
+# state      two-letter jurisdiction the file is sent to
+# code_type  PROPERTY (PROP-PROPERTY-TYPE) or RELATIONSHIP (PROP-/PADD-RELATIONSHIP-CODE)
+# code       the code exactly as it is written in the file
+# status     ALLOW = accepted, WARN = accepted but reported, BLOCK = not accepted
+# note       optional; shown next to WARN and BLOCK findings
+#
+# A code that is missing from its state's list fails. A state with no rows at all is
+# checked against the national NAUPA II tables instead, and the report says so.
+state,code_type,code,status,note
+XX,PROPERTY,AC01,ALLOW,
+XX,PROPERTY,MS08,ALLOW,
+XX,PROPERTY,IN01,WARN,Example of a code under review
+XX,PROPERTY,UT04,BLOCK,Example of a code the state no longer accepts
+XX,RELATIONSHIP,SO,ALLOW,
+XX,RELATIONSHIP,JT,ALLOW,
+XX,RELATIONSHIP,P,ALLOW,Example of a state-specific code

@@ -1,0 +1,222 @@
+# State rules layered on the national NAUPA II format
+
+Last verified: 2026-12-15. Covers 53 jurisdictions: the 50 states, DC, Puerto
+Rico and the U.S. Virgin Islands. The machine-readable copy of sections 2 and 4
+is `scripts/state_rules.json`; change that file and this one together.
+
+The national spec says of its own code tables: "Individual States may require
+different codes. Please contact the states you report to for current
+information" (appendix, p.14). Every rule below is a case of that sentence.
+
+## 1. Codes: validate against the destination state's list
+
+The national tables hold 123 property type codes and 31 relationship codes.
+States add, remove and replace codes, so a file can be correct for its state
+while carrying codes the national tables do not have (single-letter
+relationship codes, property codes numbered past the national range, extra
+securities codes), and a national code can be one a state has retired.
+
+Rule for a generator or reviewer:
+
+1. Take the accepted property type and relationship codes for the destination
+   state from the system of record, with a status per code: `ALLOW`, `WARN`
+   (accepted, but report it) or `BLOCK`.
+2. A code on the state's list as `ALLOW` passes. `WARN` is reported. `BLOCK`,
+   or a code missing from the list, fails.
+3. Only when no list exists for the state, fall back to the national tables
+   and say that the result is unverified for that state.
+
+The accepted lists are not bundled with this skill: they change during the
+year and belong to the system that generates the files. Export them to the CSV
+shape in `scripts/state_codes.example.csv` and pass `--state-codes`.
+
+Awaiting the team's confirmation (see "Open points" in `SKILL.md`): whether a
+state code is written to `PROP-RELATIONSHIP-CODE` and `PROP-PROPERTY-TYPE`
+exactly as the state publishes it, or mapped to a national code first.
+
+## 2. SUMM-NBR-OF-RECORDS: count mode per state
+
+The spec contradicts itself on p.13. The field definition counts "the HOLDER,
+PROPERTY, PROPADD and SUMINFO records"; the note directly under it says the
+field "should contain the count of all records contained in the file,
+including the SECURITIES and TANGIBLE Record Types". States did not settle on
+one reading, so the count depends on the destination state.
+
+| Mode | Formula | Jurisdictions |
+|---|---|---|
+| `ALL_PHYSICAL_RECORDS` | TR1 + TR2 + TR3 + TR5 + TR6 + TR9 actually written | 48: every state except California and Florida |
+| `CORE_RECORDS_ONLY` | TR1 + TR2 + TR3 + TR9. TR5 and TR6 are still written, just not counted | California, Florida |
+| Unset | No rule on record. Do not guess one | DC, Puerto Rico, U.S. Virgin Islands |
+
+- **Basis.** Only six states publish a rule: Hawaii, Kansas, Maryland and North
+  Carolina (all records), California and Florida (core records). The other 44
+  are silent and take the national note as the default. Their mode is
+  *inferred*, not confirmed, and no portal rejection has been reproduced for
+  any of them. Silence never means "core records only". Keep the basis
+  (Explicit or Inferred) next to the mode wherever it is shown, and treat a
+  count-mismatch rejection from a state as evidence to change that state's row.
+- **Texas.** Texas counts all records, and its legacy electronic specification
+  says the TR6 tangible record is not read. Do not write TR6 records for
+  Texas. The property stays on its TR2 record and in every total. This is a
+  rule about which records are written, not about how they are counted.
+- **DC, Puerto Rico, U.S. Virgin Islands.** Not covered by the 50-state review.
+  Generation for them should stay blocked until a rule exists. The checker
+  passes a file with no TR5 or TR6 records (both readings agree), warns when
+  the count follows one reading, and fails when it follows neither.
+- A file with no TR5 and no TR6 records gets the same count under both modes.
+
+Regression test for any generator: one holder, one property, one additional
+owner, one securities, one tangible and one summary record. The count is 6 for
+an all-records state, 4 for California or Florida, and the same population for
+Texas has no TR6 record. `scripts/test_naupa2_check.py` holds these cases.
+
+Source: a 50-state review of state-published NAUPA II instructions dated
+2026-09-29, and the spec, p.13. State documents are listed in
+`reference/REFERENCES.md`.
+
+## 3. Report types and preliminary (type A) reports
+
+| `HOLDER-RPT-TYPE` | Meaning | Source |
+|---|---|---|
+| `A` | Advertising report: "no money or property is being remitted at this time". For states on a two-cycle schedule | Spec p.4 |
+| `R` | Remittance report: money or property is being remitted | Spec p.5 |
+| `T` | Test report: "the data should not be considered an actual report" | Spec p.5 |
+
+- `T` is valid NAUPA II. The layout table on p.19 lists only "A or R", which is
+  why it is easy to miss, but the field definition defines all three. A test
+  file is not a filing: anything sent as the real report must be `A` or `R`.
+  Whether a particular state's portal takes `T` files is that state's choice.
+- On a type `A` report nothing is remitted, so `PROP-AMOUNT-REMITTED` and
+  `SUMM-AMOUNT-REMITTED` may be zero on every record. The spec's formula
+  (remitted = advertised + addition - deletion, p.9) has no stated exception,
+  so a type `A` file that carries the formula value is also accepted. A file
+  that carries anything else fails. Advertised = reported - deduction applies
+  to every report type.
+- On type `R` and `T` reports the remitted formula is enforced.
+
+## 4. Aggregate reporting
+
+### What the spec requires of an aggregate record
+
+| Rule | Source |
+|---|---|
+| Owner name is the literal `AGGREGATE` and `PROP-OWNER-TYPE-CODE` is `AP` | pp. 7, 18 |
+| The aggregate record is the first property record within its property type | p.6 |
+| `PROP-DESCRIPTION` lists how many properties were combined, e.g. `15-AC01, 10-AC02, 45-CK01` | p.10 |
+| Aggregate property type codes exist for nine families: `AC99 CK99 CT99 IN99 MI99 MS99 SC99 TR99 UT99` | Appendix, pp. 17-18 |
+| "Contact the reporting state for the Aggregate amount limit" | p.7 |
+
+The limit applies to each item that is folded in, not to the aggregate record's
+total. A $1,000 aggregate record is fine in a $50 state if it combines 25
+items and impossible if it combines 15. That is why the description count
+matters: without it the record cannot be checked. The checker fails a record
+whose amount exceeds count x limit, and warns when the description is blank
+and the amount is above the limit for a single item.
+
+### Limits by jurisdiction
+
+The "Published" column is the text on NAUPA's Property Type - Aggregate Amount
+page, read 2026-12-15. The page carries no "last updated" date and does not say
+whether a bare number means "under" or "up to" that amount, so confirm with the
+state before filing close to a limit.
+
+| | Jurisdiction | Published | Per-item limit used | Notes |
+|---|---|---|---:|---|
+| AL | Alabama | 50 | $50 | |
+| AK | Alaska | 100 | $100 | |
+| AZ | Arizona | 50 | $50 | |
+| AR | Arkansas | Under 50 | $50 | |
+| CA | California | <25 | $25 | Owner detail required at $25 or more since 1 July 2014 |
+| CO | Colorado | 25 | $25 | |
+| CT | Connecticut | 50 | $50 | |
+| DE | Delaware | 50 | $50 | Only where account and owner details are unknown |
+| DC | District of Columbia | 50 | $50 | |
+| FL | Florida | Less Than $10 | $10 | |
+| GA | Georgia | 50 | $50 | |
+| HI | Hawaii | 50 | $50 | |
+| ID | Idaho | No Provision | none | No aggregation: report each owner |
+| IL | Illinois | 5 | $5 | |
+| IN | Indiana | 50 | $50 | Items under $50 each, IC 32-34-1.5-19(b) |
+| IA | Iowa | 50 | $50 | |
+| KS | Kansas | 100 | $100 | |
+| KY | Kentucky | $50 | $50 | |
+| LA | Louisiana | 10 | $10 | |
+| ME | Maine | Owner unknown property under $50 | $50 | Only where the owner is unknown |
+| MD | Maryland | 100 | $100 | |
+| MA | Massachusetts | 100 | $100 | |
+| MI | Michigan | 50 | $50 | |
+| MN | Minnesota | 100 | $100 | |
+| MS | Mississippi | 100 | $100 | |
+| MO | Missouri | 50 | $50 | |
+| MT | Montana | 50 | $50 | |
+| NE | Nebraska | N/A | none | No aggregation: report each owner |
+| NV | Nevada | N/A | none | No aggregation: report each owner |
+| NH | New Hampshire | <50 | $50 | |
+| NJ | New Jersey | 50 | $50 | Not for dividends or stored-value cards |
+| NM | New Mexico | 50 | $50 | |
+| NY | New York | 20 | $20 | Records containing securities cannot be aggregated |
+| NC | North Carolina | < $50 | $50 | Securities cannot be aggregated, N.C.G.S. 116B-60(b1) |
+| ND | North Dakota | $25 | $25 | |
+| OH | Ohio | 50 | $50 | |
+| OK | Oklahoma | > 50 | $50 | Printed as "> 50", which reads as a typo for under 50. Confirm with Oklahoma |
+| OR | Oregon | 0, contact the state for authorization to aggregate | none | Only with the state's authorization |
+| PA | Pennsylvania | 50 | $50 | |
+| PR | Puerto Rico | (blank) | unknown | Nothing published: contact the state |
+| RI | Rhode Island | 50 | $50 | |
+| SC | South Carolina | 50 | $50 | |
+| SD | South Dakota | <10 | $10 | |
+| TN | Tennessee | <50 (less than 50) | $50 | |
+| TX | Texas | $25 | $25 | |
+| UT | Utah | 50 | $50 | |
+| VT | Vermont | 25 | $25 | |
+| VA | Virginia | 100 | $100 | |
+| VI | U.S. Virgin Islands | (blank) | unknown | Nothing published: contact the state |
+| WA | Washington | Under $5 | $5 | |
+| WV | West Virginia | 3 | $3 | |
+| WI | Wisconsin | 50 | $50 | |
+| WY | Wyoming | 50 | $50 | |
+
+How the checker treats an `AP` record: Idaho, Nebraska and Nevada fail. Oregon,
+Puerto Rico and the U.S. Virgin Islands warn. Securities aggregated for New
+York or North Carolina fail. Everywhere else the amount is tested against the
+item count in the description as described above.
+
+Source: https://unclaimed.org/property-type-aggregate-amount/ and, for New
+Jersey, https://www.nj.gov/treasury/unclaimed-property/BusinessFAQs.shtml
+("Properties less than $50 may be aggregated and accumulated to a single
+property record for the same property type code").
+
+## 5. Cover sheets and verification forms
+
+NAUPA publishes no cover sheet. Whatever accompanies the file must agree with
+the summary record: property count, total reported, total remitted and total
+shares, including properties coded `ZZZZ`. The checker prints these figures
+for each file, with a breakdown by property type, under "the cover sheet must
+show", and compares them with `--cover-properties`, `--cover-reported` and
+`--cover-remitted` when given.
+
+A cover sheet should show: holder name, FEIN, contact, report year and type,
+property count, total amount, total shares, the negative-report indicator and
+a certification with signature.
+
+| State | Form | Status | What was confirmed |
+|---|---|---|---|
+| Oklahoma | Form 496-UP, Verification and Checklist | Verified | "All holder reports must be submitted with a completed and notarized Verification of Report form." Shows holder name, address, FEIN, state and date of incorporation, a property-code checklist, totals for dollars, shares and safekeeping items, a sworn signature and a notary block |
+| New York | Form AC2709, Verification and Checklist | Verified | Not sent with an uploaded report: "If you upload your report, do not mail a separate Verification and Checklist"; the portal generates it. Shows organization, FEIN, contact, an officer's certification and totals for cash, issues and shares. No notary block |
+| Pennsylvania | Holder Report Cover Sheet, or form AP-1 | Partly verified | When paying by check after e-filing, "print a 'Holder Report Cover Sheet' or use the AP-1 form"; the AP-1 must be signed. The AP-1's own fields were not read |
+| California | Form UFS-1 | Unverified | The form's page could not be read. Search results describe it as required with all reports and uploaded to the holder portal |
+| Florida | DFS-UP-111 | Not found | No current Florida source mentions this form number or a cover sheet. Treat it as legacy until a current source turns up |
+| Wisconsin, New Jersey | none | Verified | Wisconsin: "We do not require a notarized affidavit after your electronic filing". New Jersey's FAQ says reports need not be notarized |
+
+## 6. Owner tax ID
+
+The national spec marks `PROP-OWNER-TAXID` "R": supply it if known. No state
+was found whose primary holder guidance makes the SSN or TIN mandatory for a
+property type. Florida, Wisconsin, New Jersey and New York all word it as "if
+known" or equivalent. One unverified lead says an SSN is required for bank
+accounts and wages in Indiana or Maine; both state manuals could not be read.
+
+Until a source exists, the rule is format only: 9 digits with no hyphens, or
+blank. When a state requirement is confirmed, enforce it with
+`--require-tin MS01,AC01` (named owners with those property types must carry a
+tax ID).
