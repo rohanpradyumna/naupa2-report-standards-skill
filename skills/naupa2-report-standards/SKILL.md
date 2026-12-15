@@ -73,7 +73,9 @@ No periods, hyphens, apostrophes or commas, and no lower case.
 - **Punctuation is never allowed.** Spec: "Punctuation should never be used
   under any circumstances (periods, commas, apostrophes, etc.)"
 - **"The" moves to the end**: "The Smith Company" becomes "Smith Company The".
-  The same holds when "The" sits behind a leading prefix such as `DBA`.
+  The same holds when "The" sits behind a leading word such as `DBA`, and
+  "The" is never written to the PREFIX field: a name parser that treats it as
+  a title leaves `SMITH COMPANY` in LAST, which is wrong.
 - **Do not abbreviate the first word**: "American" not "Amer", "National" not
   "Natl", "first" never "1st", unless the number is part of a registered name
   ("A1 Inc", "84 Lumber").

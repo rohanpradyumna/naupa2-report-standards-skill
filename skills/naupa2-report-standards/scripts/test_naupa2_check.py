@@ -191,6 +191,14 @@ class FormatTests(unittest.TestCase):
         chk = run(make([holder(HOLDER_NAME="THE EXAMPLE HOLDINGS INC"), prop(1)]))
         self.assertEqual(chk.status()["NAME-THE"], "FAIL")
 
+    def test_the_must_not_be_written_to_the_prefix_field(self):
+        parsed = prop(1, PROP_OWNER_NAME_LAST="SAMPLE COMPANY", PROP_OWNER_NAME_PREFIX="THE", PROP_NAME_ID="C",
+                      PROP_OWNER_NAME_FIRST="")
+        self.assertEqual(self.status("NAME-THE", parsed), "FAIL")
+        self.assertEqual(self.status("NAME-THE", prop(1, PROP_OWNER_NAME_PREFIX="DR")), "PASS")
+        extra = propadd(1, PADD_OWNER_NAME_LAST="SAMPLE COMPANY", PADD_OWNER_NAME_PREFIX="THE", PADD_NAME_ID="C")
+        self.assertEqual(self.status("NAME-THE", prop(1), extra), "FAIL")
+
     def test_individual_name_shape_is_reported(self):
         self.assertEqual(self.status("NAME-SHAPE", prop(1, PROP_OWNER_NAME_FIRST="")), "WARN")
         self.assertEqual(self.status("NAME-SHAPE", prop(1, PROP_OWNER_NAME_LAST="ALEX Q SAMPLE", PROP_OWNER_NAME_FIRST="")), "WARN")

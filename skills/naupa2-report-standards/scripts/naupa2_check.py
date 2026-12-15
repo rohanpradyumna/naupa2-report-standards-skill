@@ -668,6 +668,9 @@ class Checker(object):
             self.err("FMT-ZIP", rec, zip_f, "'%s' is not 5 digits + 4 spaces or 9 digits" % zipc)
 
     def check_the(self, rec, field, business):
+        prefix_field = field.replace("-LAST", "-PREFIX")
+        if prefix_field != field and rec.s(prefix_field) == "THE":
+            self.err("NAME-THE", rec, prefix_field, '"THE" is in the prefix field; it belongs at the end of the last-name field')
         words = rec.s(field).split()
         if not words:
             return
