@@ -323,17 +323,19 @@ Awaiting the team's confirmation. Until then the skill behaves as shown.
 | 5 | Summary count | Count mode per state; DC, PR and VI unset; no TR6 for Texas | A rule for DC, PR and VI; the Texas rule has not been tried on a real file with tangible records |
 | 6 | Aggregation | Flags `AP` records by state rule and per-item limit | Should the generator block these, or only flag them? Confirm limits with Oklahoma, Puerto Rico and the U.S. Virgin Islands |
 
-| Section | Last verified | Checked against | Product build or BRD |
+| Section | Last verified | Checked against | QA files reviewed against it |
 |---|---|---|---|
-| 1-3, 6 and `references/record-layout.md` | 2026-12-15 | 2019 spec, read in full; 2025 revision compared as text | not recorded |
-| 4 | 2026-12-15 | Wisconsin Pub. 82 and the NY, OH, TX and KY pages read; DE, CA and SURCH not | not recorded |
-| 5: codes | 2026-12-15 | Spec p.14; no state lists bundled | not recorded |
-| 5: summary count | 2026-12-15 | 50-state review of 2026-09-29; state documents not re-read | not recorded |
-| 5: aggregation | 2026-12-15 | NAUPA aggregate amount page, read in full | not recorded |
-| 7 | 2026-12-15 | State forms: 2 verified, 1 partly, 2 unverified | not recorded |
-| 8 | 2026-12-15 | 1 of 2 articles readable | not recorded |
+| 1-3, 6 and `references/record-layout.md` | 2026-12-15 | 2019 spec, read in full; 2025 revision compared as text | Files from the QA runs of 10 and 11 December 2026 |
+| 4 | 2026-12-15 | Wisconsin Pub. 82 and the NY, OH, TX and KY pages read; DE, CA and SURCH not | Not covered by the review |
+| 5: codes | 2026-12-15 | Spec p.14; no state lists bundled | Files from the QA runs of 10 and 11 December 2026 |
+| 5: summary count | 2026-12-15 | 50-state review of 2026-09-29; state documents not re-read | Files from the QA runs of 10 and 11 December 2026 |
+| 5: aggregation | 2026-12-15 | NAUPA aggregate amount page, read in full | Files from the QA runs of 10 and 11 December 2026 |
+| 7 | 2026-12-15 | State forms: 2 verified, 1 partly, 2 unverified | Files from the QA runs of 10 and 11 December 2026 |
+| 8 | 2026-12-15 | 1 of 2 articles readable | Not covered by the review |
 
-Fill in the last column with the build or requirements document each section
-was checked against, and update the date whenever a section is re-verified.
+The last column names the QA runs whose generated files were reviewed against
+that section in the validation review of December 2026; it records what was
+compared, not that every file passed. Update the date and this column whenever
+a section is re-verified against a later run.
 `reference/REFERENCES.md` lists every source with its URL and whether it was
 read.
