@@ -197,10 +197,24 @@ state before filing close to a limit.
 | WI | Wisconsin | 50 | $50 | |
 | WY | Wyoming | 50 | $50 | |
 
-How the checker treats an `AP` record: Idaho, Nebraska and Nevada fail. Oregon,
-Puerto Rico and the U.S. Virgin Islands warn. Securities aggregated for New
-York or North Carolina fail. Everywhere else the amount is tested against the
-item count in the description as described above.
+### Block or flag (decided 2026-12-15)
+
+A generator blocks an aggregate record where the rule is certain and flags it
+where it is not. The checker's errors and warnings follow the same split.
+
+| | Cases |
+|---|---|
+| Block (checker: error) | An aggregate record for Idaho, Nebraska or Nevada. Aggregated securities for New York or North Carolina. An amount above item count x the state's per-item limit |
+| Flag (checker: warning) | Oregon, which needs the state's authorization. Puerto Rico and the U.S. Virgin Islands, which publish no amount. Oklahoma, whose published limit is unclear. A blank description. A code other than the family's `xx99` code. An aggregate record that is not first within its property type |
+
+Aggregation is optional in every state: none requires it. Blocking therefore
+never prevents a valid filing; it only means the owners are reported
+individually.
+
+Test data should be realistic per state. An aggregate scenario belongs only in
+states that allow aggregation, carries a description that lists the combined
+counts, and stays within the state's limit. One identical aggregate record
+copied into every state's file will be wrong for several of them.
 
 Source: https://unclaimed.org/property-type-aggregate-amount/ and, for New
 Jersey, https://www.nj.gov/treasury/unclaimed-property/BusinessFAQs.shtml

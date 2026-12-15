@@ -326,6 +326,8 @@ checker covers the ones marked (c).
 
 | 4 | Remitted on type `A` | Remitted is zero on a type `A` report, on every property record and in the summary (spec p.4: nothing is remitted yet). A California type `A` file produced by a commercial reporting product carries zero as well. Because the formula on p.9 has no stated exception, the checker warns rather than fails when a type `A` record carries advertised + addition - deletion, and fails any other value. Not yet confirmed for Puerto Rico | 2026-12-15 |
 
+| 6 | Aggregation | The generator blocks where the rule is certain and flags where it is not. **Block:** an aggregate record for Idaho, Nebraska or Nevada; aggregated securities for New York or North Carolina; an amount above item count x the state's per-item limit. **Flag:** Oregon (needs the state's authorization), Puerto Rico and the U.S. Virgin Islands (nothing published), Oklahoma (published limit unclear), a blank description, a non-`xx99` code. Aggregation is optional in every state, so blocking never prevents a valid filing. Test data must be realistic per state: no aggregate record where aggregation is not allowed, a description that lists the combined counts, an amount within the limit | 2026-12-15 |
+
 ### Still open
 
 Awaiting the team's confirmation. Until then the skill behaves as shown.
@@ -333,7 +335,7 @@ Awaiting the team's confirmation. Until then the skill behaves as shown.
 | # | Point | What the skill does now | Still to confirm |
 |---|---|---|---|
 | 5 | Summary count | Count mode per state; DC, PR and VI unset; no TR6 for Texas | A rule for DC, PR and VI; the Texas rule has not been tried on a real file with tangible records |
-| 6 | Aggregation | Flags `AP` records by state rule and per-item limit | Should the generator block these, or only flag them? Confirm limits with Oklahoma, Puerto Rico and the U.S. Virgin Islands |
+| 6 | Aggregation limits | Warns on aggregate records for Oklahoma, Puerto Rico and the U.S. Virgin Islands | Oklahoma's limit is published as "> 50"; Puerto Rico and the U.S. Virgin Islands publish none. Confirm each with the state |
 
 ### Verification status
 
