@@ -157,12 +157,12 @@ national tables. A state code that is not in the national tables is not an
 error; a code the state does not accept is. Without a state list, a
 non-national code is "unverified", never silently passed.
 
-**Summary record count.** `SUMM-NBR-OF-RECORDS` counts every record for 48
-states (basis: published by Hawaii, Kansas, Maryland and North Carolina,
-inferred from the national note for the rest) and only TR1 + TR2 + TR3 + TR9
-for **California and Florida**. **Texas** counts all records and does not read
-TR6, so no TR6 records are written for Texas. DC, Puerto Rico and the U.S.
-Virgin Islands have no rule on record: do not guess one.
+**Summary record count.** `SUMM-NBR-OF-RECORDS` counts every record for 51
+jurisdictions (basis: published by Hawaii, Kansas, Maryland and North
+Carolina, inferred from the national note for the rest, including DC, Puerto
+Rico and the U.S. Virgin Islands) and only TR1 + TR2 + TR3 + TR9 for
+**California and Florida**. **Texas** counts all records and does not read
+TR6, so no TR6 records are written for Texas.
 
 **Report type.** On a type `A` report nothing is remitted, so remitted amounts
 are zero. `T` marks a test file.
@@ -305,8 +305,8 @@ checker covers the ones marked (c).
 - [ ] (c) Aggregate (`AP`) records only where the state allows aggregation and
       within its per-item limit; first within their property type; description
       lists the combined counts.
-- [ ] The count mode's basis (Explicit or Inferred) is stored and shown; DC,
-      Puerto Rico and the U.S. Virgin Islands are blocked until they have one.
+- [ ] The count mode's basis (Explicit or Inferred) is stored and shown, and a
+      jurisdiction with no mode on file is blocked rather than given a guess.
 - [ ] The cover sheet's counts and totals equal the summary record, including
       `ZZZZ` properties, and the state's own form is used where one is
       required.
@@ -328,13 +328,15 @@ checker covers the ones marked (c).
 
 | 6 | Aggregation | The generator blocks where the rule is certain and flags where it is not. **Block:** an aggregate record for Idaho, Nebraska or Nevada; aggregated securities for New York or North Carolina; an amount above item count x the state's per-item limit. **Flag:** Oregon (needs the state's authorization), Puerto Rico and the U.S. Virgin Islands (nothing published), Oklahoma (published limit unclear), a blank description, a non-`xx99` code. Aggregation is optional in every state, so blocking never prevents a valid filing. Test data must be realistic per state: no aggregate record where aggregation is not allowed, a description that lists the combined counts, an amount within the limit | 2026-12-15 |
 
+| 5 | Summary count for DC, PR and VI | All three count every record, basis Inferred. Their holder guidance was read and none publishes a record layout or a count rule, so they are treated like every other silent jurisdiction. They no longer need to be blocked for want of a mode | 2026-12-15 |
+
 ### Still open
 
 Awaiting the team's confirmation. Until then the skill behaves as shown.
 
 | # | Point | What the skill does now | Still to confirm |
 |---|---|---|---|
-| 5 | Summary count | Count mode per state; DC, PR and VI unset; no TR6 for Texas | A rule for DC, PR and VI; the Texas rule has not been tried on a real file with tangible records |
+| 5 | Texas tangible records | Fails a Texas file that carries TR6 records | The rule has only been run on synthetic data. Try it on a real file with a safe deposit property |
 | 6 | Aggregation limits | Warns on aggregate records for Oklahoma, Puerto Rico and the U.S. Virgin Islands | Oklahoma's limit is published as "> 50"; Puerto Rico and the U.S. Virgin Islands publish none. Confirm each with the state |
 
 ### Verification status
@@ -344,7 +346,7 @@ Awaiting the team's confirmation. Until then the skill behaves as shown.
 | 1-3, 6 and `references/record-layout.md` | 2026-12-15 | 2019 spec, read in full; 2025 revision compared as text | Files from the QA runs of 10 and 11 December 2026 |
 | 4 | 2026-12-15 | Wisconsin Pub. 82 and the NY, OH, TX and KY pages read; DE, CA and SURCH not | Not covered by the review |
 | 5: codes | 2026-12-15 | Spec p.14; no state lists bundled | Files from the QA runs of 10 and 11 December 2026 |
-| 5: summary count | 2026-12-15 | 50-state review of 2026-09-29; state documents not re-read | Files from the QA runs of 10 and 11 December 2026 |
+| 5: summary count | 2026-12-15 | 50-state review of 2026-09-29, state documents not re-read; DC, PR and VI guidance read | Files from the QA runs of 10 and 11 December 2026 |
 | 5: aggregation | 2026-12-15 | NAUPA aggregate amount page, read in full | Files from the QA runs of 10 and 11 December 2026 |
 | 7 | 2026-12-15 | State forms: 2 verified, 1 partly, 2 unverified | Files from the QA runs of 10 and 11 December 2026 |
 | 8 | 2026-12-15 | 1 of 2 articles readable | Not covered by the review |

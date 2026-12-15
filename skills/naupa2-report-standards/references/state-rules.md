@@ -58,25 +58,40 @@ one reading, so the count depends on the destination state.
 
 | Mode | Formula | Jurisdictions |
 |---|---|---|
-| `ALL_PHYSICAL_RECORDS` | TR1 + TR2 + TR3 + TR5 + TR6 + TR9 actually written | 48: every state except California and Florida |
+| `ALL_PHYSICAL_RECORDS` | TR1 + TR2 + TR3 + TR5 + TR6 + TR9 actually written | 51: every jurisdiction except California and Florida |
 | `CORE_RECORDS_ONLY` | TR1 + TR2 + TR3 + TR9. TR5 and TR6 are still written, just not counted | California, Florida |
-| Unset | No rule on record. Do not guess one | DC, Puerto Rico, U.S. Virgin Islands |
 
 - **Basis.** Only six states publish a rule: Hawaii, Kansas, Maryland and North
-  Carolina (all records), California and Florida (core records). The other 44
-  are silent and take the national note as the default. Their mode is
-  *inferred*, not confirmed, and no portal rejection has been reproduced for
-  any of them. Silence never means "core records only". Keep the basis
-  (Explicit or Inferred) next to the mode wherever it is shown, and treat a
-  count-mismatch rejection from a state as evidence to change that state's row.
+  Carolina (all records), California and Florida (core records). The other 47
+  jurisdictions are silent and take the national note as the default. Their
+  mode is *inferred*, not confirmed, and no portal rejection has been
+  reproduced for any of them. Silence never means "core records only". Keep
+  the basis (Explicit or Inferred) next to the mode wherever it is shown, and
+  treat a count-mismatch rejection from a state as evidence to change that
+  state's row.
 - **Texas.** Texas counts all records, and its legacy electronic specification
   says the TR6 tangible record is not read. Do not write TR6 records for
   Texas. The property stays on its TR2 record and in every total. This is a
   rule about which records are written, not about how they are counted.
-- **DC, Puerto Rico, U.S. Virgin Islands.** Not covered by the 50-state review.
-  Generation for them should stay blocked until a rule exists. The checker
-  passes a file with no TR5 or TR6 records (both readings agree), warns when
-  the count follows one reading, and fails when it follows neither.
+- **DC, Puerto Rico, U.S. Virgin Islands (decided 2026-12-15).** The 50-state
+  review did not cover them. Their holder guidance was read on 2026-12-15 and
+  none of the three publishes a record layout or a count rule, so they take
+  the all-records default with basis Inferred, like every other silent
+  jurisdiction. What each does say:
+  - *DC* requires NAUPA format through its web portal and points to NAUPA for
+    the specification. Safe deposit contents are pre-approved from a separate
+    list before the NAUPA file is sent.
+  - *Puerto Rico* takes NAUPA format by email or CD plus paper, with no
+    portal. Securities are liquidated by the holder before remittance, so a
+    Puerto Rico file should not normally carry TR5 records.
+  - *U.S. Virgin Islands* guidance conflicts: the holder portal and a 2024
+    bulletin require NAUPA II, while the November 2024 instruction booklet
+    describes Excel by email or CD. Confirm the channel with the office before
+    filing.
+- A jurisdiction with no rule on file is never given one by guesswork: the
+  checker passes its file when there are no TR5 or TR6 records (both readings
+  agree), warns when the count follows one reading, and fails when it follows
+  neither.
 - A file with no TR5 and no TR6 records gets the same count under both modes.
 
 Regression test for any generator: one holder, one property, one additional
@@ -85,7 +100,8 @@ an all-records state, 4 for California or Florida, and the same population for
 Texas has no TR6 record. `scripts/test_naupa2_check.py` holds these cases.
 
 Source: a 50-state review of state-published NAUPA II instructions dated
-2026-09-29, and the spec, p.13. State documents are listed in
+2026-09-29; DC, Puerto Rico and U.S. Virgin Islands holder guidance read
+2026-12-15; and the spec, p.13. Documents are listed in
 `reference/REFERENCES.md`.
 
 ## 3. Report types and preliminary (type A) reports

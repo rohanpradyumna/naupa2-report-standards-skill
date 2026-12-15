@@ -141,7 +141,9 @@ class LayoutTests(unittest.TestCase):
     def test_rules_cover_53_jurisdictions(self):
         self.assertEqual(len(RULES), 53)
         self.assertEqual(sorted(s for s, r in RULES.items() if r["count_mode"] == "CORE_RECORDS_ONLY"), ["CA", "FL"])
-        self.assertEqual(sorted(s for s, r in RULES.items() if r["count_mode"] == "UNSET"), ["DC", "PR", "VI"])
+        self.assertEqual([s for s, r in RULES.items() if r["count_mode"] == "UNSET"], [])
+        for state in ("DC", "PR", "VI"):
+            self.assertEqual((RULES[state]["count_mode"], RULES[state]["count_basis"]), ("ALL_PHYSICAL_RECORDS", "Inferred"))
         self.assertEqual(RULES["TX"]["suppressed_record_types"], ["6"])
         for state, rule in RULES.items():
             self.assertIn("aggregate", rule, state)
@@ -301,12 +303,20 @@ class SummaryCountTests(unittest.TestCase):
         chk = run(make(without, count=5), state="TX")
         self.assertEqual((chk.status()["STATE-SUPPRESS"], chk.status()["SUM-COUNT"]), ("PASS", "PASS"))
 
-    def test_unset_jurisdictions_warn_instead_of_guessing(self):
+    def test_dc_pr_and_vi_take_the_inferred_all_records_default(self):
         for state in ("DC", "PR", "VI"):
-            self.assertEqual(run(make(one_of_each(), count=6), state=state).status()["SUM-COUNT"], "WARN")
-            self.assertEqual(run(make(one_of_each(), count=4), state=state).status()["SUM-COUNT"], "WARN")
-            self.assertEqual(run(make(one_of_each(), count=5), state=state).status()["SUM-COUNT"], "FAIL")
-            self.assertEqual(run(make([holder(), prop(1)]), state=state).status()["SUM-COUNT"], "PASS")
+            chk = run(make(one_of_each(), count=6), state=state)
+            self.assertEqual(chk.status()["SUM-COUNT"], "PASS")
+            self.assertTrue(any(f.check == "SUM-COUNT" and "Inferred" in f.msg for f in chk.findings))
+            self.assertEqual(run(make(one_of_each(), count=4), state=state).status()["SUM-COUNT"], "FAIL")
+
+    def test_a_jurisdiction_with_no_rule_warns_instead_of_guessing(self):
+        state = "GU"
+        self.assertNotIn(state, RULES)
+        self.assertEqual(run(make(one_of_each(), count=6), state=state).status()["SUM-COUNT"], "WARN")
+        self.assertEqual(run(make(one_of_each(), count=4), state=state).status()["SUM-COUNT"], "WARN")
+        self.assertEqual(run(make(one_of_each(), count=5), state=state).status()["SUM-COUNT"], "FAIL")
+        self.assertEqual(run(make([holder(), prop(1)]), state=state).status()["SUM-COUNT"], "PASS")
 
     def test_totals_and_negative_report(self):
         data = make([holder(), prop(1)], SUMM_AMOUNT_REPORTED=1)

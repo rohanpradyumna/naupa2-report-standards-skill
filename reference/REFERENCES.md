@@ -57,6 +57,19 @@ the ones recorded in that review. They were **not re-read** on 2026-12-15.
 The California and Texas documents are hosted on a third-party forms site and
 date from 2009. Replace them with current state-hosted copies when found.
 
+DC, Puerto Rico and the U.S. Virgin Islands were not in that review. Their
+holder guidance was **read** on 2026-12-15; none publishes a record layout or a
+count rule.
+
+| Jurisdiction | What was read | What it says |
+|---|---|---|
+| District of Columbia | [Instruction booklet, rev. 07/27/21](https://cfo.dc.gov/sites/default/files/dc/sites/ocfo/publication/attachments/Unclaimed%20Property%20Instruction%20Booklet_rev%20072721.pdf) and the holder portal text | NAUPA format through the web portal; refers to NAUPA for the specification. Safe deposit contents are pre-approved from a separate list first |
+| Puerto Rico | [OCIF inactive accounts page](https://ocif.pr.gov/en/cuentasinactivas), the holder guide and the Act 36 reporting forms | NAUPA format by email or CD, plus paper; no portal. Securities are liquidated by the holder before remittance. Two older documents had no readable text |
+| U.S. Virgin Islands | [Holder portal](https://usviholder.unclaimedproperty.com/), Bulletin 2024-02 and the [instruction booklet of 11/4/2024](https://ltg.gov.vi/wp-content/uploads/2024/11/Revised-VI-Unclaimed-Property-Instruction-Booklet-11-4-2024.pdf) | The portal and bulletin require NAUPA II; the later booklet describes Excel by email or CD. The guidance conflicts |
+
+What the DC and U.S. Virgin Islands upload validators enforce sits behind a
+login and was not read.
+
 ## State sources: aggregation, forms, tax ID
 
 | Source | Used for | Status |

@@ -2,17 +2,17 @@
   "_meta": {
     "description": "Per-jurisdiction rules used by naupa2_check.py. Edit this file (not the script) when a state changes a rule.",
     "last_verified": "2026-12-15",
-    "count_mode_source": "50-state SUMM-NBR-OF-RECORDS review dated 2026-09-29 (state-published NAUPA II instructions for CA, FL, HI, KS, MD, NC; Texas legacy electronic specification). See references/state-rules.md.",
+    "count_mode_source": "50-state SUMM-NBR-OF-RECORDS review dated 2026-09-29 (state-published NAUPA II instructions for CA, FL, HI, KS, MD, NC; Texas legacy electronic specification). DC, PR and VI holder guidance read 2026-12-15: none publishes a count rule. See references/state-rules.md.",
     "aggregate_source": "https://unclaimed.org/property-type-aggregate-amount/ read 2026-12-15. 'published' is the text on that page, verbatim. The page carries no 'last updated' date.",
     "count_modes": {
       "ALL_PHYSICAL_RECORDS": "SUMM-NBR-OF-RECORDS = TR1 + TR2 + TR3 + TR5 + TR6 + TR9 actually present",
       "CORE_RECORDS_ONLY": "SUMM-NBR-OF-RECORDS = TR1 + TR2 + TR3 + TR9; TR5/TR6 are still written, just not counted",
-      "UNSET": "No rule on record. Do not guess: the checker reports which reading the file matches and warns"
+      "UNSET": "No rule on record (no jurisdiction uses this today). Do not guess: the checker reports which reading the file matches and warns"
     },
     "count_basis": {
       "Explicit": "A state-published instruction resolves the count",
       "Inferred": "State is silent; the national note on spec p.13 (count all records) is applied as the default",
-      "Unset": "Jurisdiction not covered by the review"
+      "Unset": "Jurisdiction not yet researched"
     },
     "aggregate_policy": {
       "threshold": "Aggregation is published with a per-item dollar limit ('limit', in dollars)",
@@ -36,7 +36,8 @@
     "CO": {"name": "Colorado", "aggregate": {"policy": "threshold", "limit": 25, "published": "25"}},
     "CT": {"name": "Connecticut", "aggregate": {"policy": "threshold", "limit": 50, "published": "50"}},
     "DE": {"name": "Delaware", "aggregate": {"policy": "threshold", "limit": 50, "published": "50* Unknown account and owner's details with amount equal or less than 50", "unknown_owner_only": true}},
-    "DC": {"name": "District of Columbia", "count_mode": "UNSET", "count_basis": "Unset",
+    "DC": {"name": "District of Columbia", "count_mode": "ALL_PHYSICAL_RECORDS", "count_basis": "Inferred",
+           "count_note": "Publishes no count rule (holder guidance read 2026-12-15); national all-records default applied",
            "aggregate": {"policy": "threshold", "limit": 50, "published": "50"}},
     "FL": {"name": "Florida", "count_mode": "CORE_RECORDS_ONLY", "count_basis": "Explicit",
            "aggregate": {"policy": "threshold", "limit": 10, "published": "Less Than $10"}},
@@ -69,7 +70,8 @@
     "OK": {"name": "Oklahoma", "aggregate": {"policy": "threshold", "limit": 50, "published": "> 50", "note": "Published as '> 50', which reads as a typo for under 50; confirm with Oklahoma before relying on it"}},
     "OR": {"name": "Oregon", "aggregate": {"policy": "authorization", "published": "0, contact the state for authorization to aggregate"}},
     "PA": {"name": "Pennsylvania", "aggregate": {"policy": "threshold", "limit": 50, "published": "50"}},
-    "PR": {"name": "Puerto Rico", "count_mode": "UNSET", "count_basis": "Unset",
+    "PR": {"name": "Puerto Rico", "count_mode": "ALL_PHYSICAL_RECORDS", "count_basis": "Inferred",
+           "count_note": "Publishes no count rule (holder guidance read 2026-12-15); national all-records default applied",
            "aggregate": {"policy": "unpublished", "published": ""}},
     "RI": {"name": "Rhode Island", "aggregate": {"policy": "threshold", "limit": 50, "published": "50"}},
     "SC": {"name": "South Carolina", "aggregate": {"policy": "threshold", "limit": 50, "published": "50"}},
@@ -81,7 +83,8 @@
     "UT": {"name": "Utah", "aggregate": {"policy": "threshold", "limit": 50, "published": "50"}},
     "VT": {"name": "Vermont", "aggregate": {"policy": "threshold", "limit": 25, "published": "25"}},
     "VA": {"name": "Virginia", "aggregate": {"policy": "threshold", "limit": 100, "published": "100"}},
-    "VI": {"name": "U.S. Virgin Islands", "count_mode": "UNSET", "count_basis": "Unset",
+    "VI": {"name": "U.S. Virgin Islands", "count_mode": "ALL_PHYSICAL_RECORDS", "count_basis": "Inferred",
+           "count_note": "Publishes no count rule (holder guidance read 2026-12-15); national all-records default applied",
            "aggregate": {"policy": "unpublished", "published": ""}},
     "WA": {"name": "Washington", "aggregate": {"policy": "threshold", "limit": 5, "published": "Under $5"}},
     "WV": {"name": "West Virginia", "aggregate": {"policy": "threshold", "limit": 3, "published": "3"}},
