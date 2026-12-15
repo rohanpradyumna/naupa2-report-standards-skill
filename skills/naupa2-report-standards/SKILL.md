@@ -94,7 +94,7 @@ Source: spec pp. 5, 7, 10 and the (V) column on pp. 19-22. Last verified
 
 | Field kind | Rule | Common failure |
 |---|---|---|
-| Dates (CCYY, MM, DD) | A real calendar date, or all eight bytes blank. Never `00000000`. `PROP-ST-TRANS-DATE` is required; use `01` for an unknown month or day | Zero-filled empty dates; 30 February |
+| Dates (CCYY, MM, DD) | A real calendar date, or all eight bytes blank. Write blanks, not `00000000`, when there is no date: zeros in a required date fail, zeros in an optional date are reported as a warning because some vendor output does this and states accept it. `PROP-ST-TRANS-DATE` is required; use `01` for an unknown month or day | Zero-filled empty dates; 30 February |
 | ZIP (9 bytes) | 5 digits + 4 spaces, or 9 digits. No hyphen. Never pad a 5-digit ZIP with zeros | `44601-493`: hyphen kept and the last digit cut off |
 | State | US postal abbreviation; blank when the address is outside the US | Province codes with a blank country |
 | Country | 3-letter ISO 3166-1 code (`USA`, `CAN`) | 2-letter codes |
@@ -284,8 +284,8 @@ checker covers the ones marked (c).
 - [ ] (c) Numeric fields are zero-filled and right-justified, including share
       fields; character fields are space-filled and left-justified; every field
       is at its exact width.
-- [ ] (c) Dates are valid or blank, never zeros; ZIP, state, country and tax ID
-      follow section 3.
+- [ ] (c) Dates are valid or blank, and required dates are present; ZIP, state,
+      country and tax ID follow section 3.
 - [ ] (c) Mandatory fields are populated unless the spec's own condition says
       otherwise (a deduction type only when the deduction amount is above zero).
 - [ ] (c) Advertised = reported - deduction on every record; remitted =

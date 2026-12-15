@@ -21,8 +21,11 @@ then regenerate.
   `$253.73` is `0000025373`; `543.73` shares is `000005437300`; `5.00%` is
   `0050000`.
 - Dates are three fields, CCYY + MM + DD. Write a real calendar date or leave
-  all eight bytes blank. Never write `00000000`: the acceptable values are
-  CCYY 1000-9999, MM 01-12, DD 01-31, and zeros are outside all three.
+  all eight bytes blank. Do not write `00000000`: the acceptable values are
+  CCYY 1000-9999, MM 01-12, DD 01-31, and zeros are outside all three. The
+  checker fails zeros in a required date (`PROP-ST-TRANS-DATE`,
+  `TANG-OPENED-DATE`) and warns on zeros in an optional one, since some vendor
+  output zero-fills optional dates and states accept it.
 
 ## Places where the published tables are wrong or unclear
 

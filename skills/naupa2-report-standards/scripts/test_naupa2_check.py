@@ -197,9 +197,19 @@ class FormatTests(unittest.TestCase):
         self.assertEqual(self.status("NAME-SHAPE", prop(1, PROP_OWNER_NAME_LAST="SAMPLE SUPPLY", PROP_OWNER_NAME_FIRST="",
                                                         PROP_NAME_ID="C")), "PASS")
 
-    def test_dates_are_valid_or_blank_never_zeros(self):
-        self.assertEqual(self.status("FMT-DATE", prop(1, PROP_EN_TRANS_DATE_CCYY="0000", PROP_EN_TRANS_DATE_MM="00",
-                                                      PROP_EN_TRANS_DATE_DD="00")), "FAIL")
+    def test_zero_dates_warn_when_optional_and_fail_when_required(self):
+        zeros = dict(CCYY="0000", MM="00", DD="00")
+        for optional in ("PROP_EN_TRANS_DATE", "PROP_OWNER_DOB"):
+            fields = {"%s_%s" % (optional, part): value for part, value in zeros.items()}
+            self.assertEqual(self.status("FMT-DATE", prop(1, **fields)), "WARN", optional)
+        required = {"PROP_ST_TRANS_DATE_%s" % part: value for part, value in zeros.items()}
+        self.assertEqual(self.status("FMT-DATE", prop(1, **required)), "FAIL")
+        opened = {"TANG_OPENED_DATE_%s" % part: value for part, value in zeros.items()}
+        self.assertEqual(self.status("FMT-DATE", prop(1, PROP_PROPERTY_TYPE="SD01"), tangible(1, **opened)), "FAIL")
+        chk = run(make([holder(HOLDER_INC_DATE_CCYY="0000", HOLDER_INC_DATE_MM="00", HOLDER_INC_DATE_DD="00"), prop(1)]))
+        self.assertEqual(chk.status()["FMT-DATE"], "WARN")
+
+    def test_dates_are_valid_or_blank(self):
         self.assertEqual(self.status("FMT-DATE", prop(1, PROP_ST_TRANS_DATE_MM="02", PROP_ST_TRANS_DATE_DD="30")), "FAIL")
         self.assertEqual(self.status("FMT-DATE", prop(1, PROP_ST_TRANS_DATE_CCYY="", PROP_ST_TRANS_DATE_MM="",
                                                       PROP_ST_TRANS_DATE_DD="")), "FAIL")
