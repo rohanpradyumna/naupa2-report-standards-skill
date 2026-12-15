@@ -99,7 +99,12 @@ Source: a 50-state review of state-published NAUPA II instructions dated
 - `T` is valid NAUPA II. The layout table on p.19 lists only "A or R", which is
   why it is easy to miss, but the field definition defines all three. A test
   file is not a filing: anything sent as the real report must be `A` or `R`.
-  Whether a particular state's portal takes `T` files is that state's choice.
+- Decided 2026-12-15: test files carry `T` and are never marked `R`, because
+  an `R` test file is indistinguishable from a real filing. Run the checker
+  with `--production` before release so a `T` file cannot be filed. No
+  published list says which state portals accept `T` uploads; record it per
+  state as portals are tried. A portal refusing a `T` file says nothing about
+  the file's contents.
 - On a type `A` report nothing is remitted, so `PROP-AMOUNT-REMITTED` and
   `SUMM-AMOUNT-REMITTED` may be zero on every record. The spec's formula
   (remitted = advertised + addition - deletion, p.9) has no stated exception,

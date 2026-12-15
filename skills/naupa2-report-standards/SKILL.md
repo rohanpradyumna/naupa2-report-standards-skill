@@ -321,13 +321,14 @@ checker covers the ones marked (c).
 
 | 2 | Property codes per state | Same rule as point 1: property type codes are written as the state publishes them and validated against the application's state property code subset, which gets the same spot-check. A code marked "review pending" is `WARN`: the file is produced and the code is reported on every run until someone checks the state's manual and sets it to `ALLOW` or `BLOCK`. `WARN` is a temporary status with an owner, not a resting place | 2026-12-15 |
 
+| 3 | Report type `T` | Test files carry `T`. Anything filed is `A` or `R`, and the release check runs the checker with `--production`, which fails a `T` file. A test file is never marked `R`: it would be indistinguishable from a real filing. No published list says which state portals accept `T` uploads, so record that per state as portals are tried; a portal refusing a `T` file says nothing about the file's contents | 2026-12-15 |
+
 ### Still open
 
 Awaiting the team's confirmation. Until then the skill behaves as shown.
 
 | # | Point | What the skill does now | Still to confirm |
 |---|---|---|---|
-| 3 | Report type `T` | Accepts `T` as a test file (spec p.5); `--production` rejects it | Which state portals accept `T` files for testing |
 | 4 | Remitted on type `A` | Accepts zero or the formula value | Reconfirm that zero is what two-cycle states expect on the preliminary report |
 | 5 | Summary count | Count mode per state; DC, PR and VI unset; no TR6 for Texas | A rule for DC, PR and VI; the Texas rule has not been tried on a real file with tangible records |
 | 6 | Aggregation | Flags `AP` records by state rule and per-item limit | Should the generator block these, or only flag them? Confirm limits with Oklahoma, Puerto Rico and the U.S. Virgin Islands |
